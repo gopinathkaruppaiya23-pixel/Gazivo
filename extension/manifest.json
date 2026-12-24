@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Gazivo: Ask AI about any text",
   "short_name": "Gazivo",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Ask Gazivo about any text, email or page: explain it, summarise it, fix it, translate it or write a reply.",
   "minimum_chrome_version": "111",
   "permissions": ["contextMenus", "activeTab", "scripting"],

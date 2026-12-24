@@ -12,4 +12,4 @@ Last updated: 24 December 2026
 
 **After you press Send.** Gazivo runs inside Claude, so your message is then handled by Claude, made by Anthropic, under your own Claude account and Anthropic's privacy policy.
 
-**Questions.** Open an issue at https://github.com/gopinathkaruppaiya23-pixel/sapiora/issues. Issues are public, so don't include private information.
+**Questions.** Open an issue at https://github.com/gopinathkaruppaiya23-pixel/Gazivo/issues. Issues are public, so don't include private information.

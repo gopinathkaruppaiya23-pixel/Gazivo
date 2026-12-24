@@ -95,7 +95,7 @@ Voice typing is handled by the phone or browser; our server never gets the audio
 
 **Images**, in `store/chrome/`: `screenshot-1.png`, `screenshot-2.png` and `promo-440x280.png` (small promo tile). The store icon is `extension/icon-128.png`.
 
-**Privacy policy**: https://github.com/gopinathkaruppaiya23-pixel/sapiora/blob/main/extension/PRIVACY.md
+**Privacy policy**: https://github.com/gopinathkaruppaiya23-pixel/Gazivo/blob/main/extension/PRIVACY.md
 
 **Remote code**: No, I am not using remote code.
 
