@@ -8,10 +8,10 @@ function read(whole){const s=String(getSelection()).trim();if(s&&!whole)return{t
 async function fromPage(tab,action,whole){let r;try{[{result:r}]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:read,args:[whole]})}catch{}
  if(!r?.text?.trim())return show('',action||'ask','blocked');show(r.text,action||(r.sel?'explain':'short'),r.sel?'':'page')}
 chrome.runtime.onInstalled.addListener(()=>chrome.contextMenus.removeAll(()=>{
- chrome.contextMenus.create({id:'text',title:'Sapiora',contexts:['selection']});for(const id in ACTIONS)chrome.contextMenus.create({id:'t-'+id,parentId:'text',title:ACTIONS[id][0],contexts:['selection']});
- chrome.contextMenus.create({id:'page',title:'Sapiora: this page',contexts:['page']});for(const id of PAGE)chrome.contextMenus.create({id:'p-'+id,parentId:'page',title:ACTIONS[id][0],contexts:['page']})}));
+ chrome.contextMenus.create({id:'text',title:'Gazivo',contexts:['selection']});for(const id in ACTIONS)chrome.contextMenus.create({id:'t-'+id,parentId:'text',title:ACTIONS[id][0],contexts:['selection']});
+ chrome.contextMenus.create({id:'page',title:'Gazivo: this page',contexts:['page']});for(const id of PAGE)chrome.contextMenus.create({id:'p-'+id,parentId:'page',title:ACTIONS[id][0],contexts:['page']})}));
 chrome.contextMenus.onClicked.addListener((i,tab)=>{const[k,id]=String(i.menuItemId).split('-');if(!ACTIONS[id])return;if(k=='p')return fromPage(tab,id,true);const t=(i.selectionText||'').trim();if(t)show(t,id)});
 chrome.action.onClicked.addListener(tab=>fromPage(tab,'',false));
 chrome.commands.onCommand.addListener((c,tab)=>{if(c=='ask'&&tab)fromPage(tab,'',false)});
-chrome.omnibox.setDefaultSuggestion({description:'Ask Sapiora: %s'});
+chrome.omnibox.setDefaultSuggestion({description:'Ask Gazivo: %s'});
 chrome.omnibox.onInputEntered.addListener(t=>show(t,'ask'));

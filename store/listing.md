@@ -5,7 +5,7 @@ Paste these into Play Console. Check each answer yourself first: you are the one
 ## Main store listing
 **App name** (30 characters at most)
 
-    Sapiora: AI Assistant
+    Gazivo: AI Assistant
 
 **Short description** (80 at most)
 
@@ -13,7 +13,7 @@ Paste these into Play Console. Check each answer yourself first: you are the one
 
 **Full description** (4,000 at most)
 
-    Sapiora is an AI assistant that answers in the language you use, including Tamil and Tanglish.
+    Gazivo is an AI assistant that answers in the language you use, including Tamil and Tanglish.
 
     WHAT YOU CAN DO
     - Study and prepare for work: practise interviews one question at a time, improve a resume, or have a topic explained step by step.
@@ -30,7 +30,7 @@ Paste these into Play Console. Check each answer yourself first: you are the one
     Chats are kept on your device. No sign-up is needed.
 
     GOOD TO KNOW
-    Answers are written by Claude, an AI made by Anthropic. Sapiora is a separate, independent app. AI answers can be wrong, so check anything important, especially about health, law or money. You can report any answer inside the app.
+    Answers are written by Claude, an AI made by Anthropic. Gazivo is a separate, independent app. AI answers can be wrong, so check anything important, especially about health, law or money. You can report any answer inside the app.
 
 **Images**, in this folder: `icon-512.png` (icon), `feature-graphic.png`, and `phone-1.png` to `phone-4.png` (phone screenshots). After launch, consider adding a screenshot of a real answer.
 
@@ -61,17 +61,17 @@ Data is encrypted in transit. There are no accounts. People can ask for feedback
 Voice typing is handled by the phone or browser; our server never gets the audio. If you add ads, accounts or analytics later, update this and the privacy policy.
 
 ## Chrome Web Store
-**Name**: Sapiora: Ask AI about any text
+**Name**: Gazivo: Ask AI about any text
 
 **Summary** (132 at most)
 
-    Ask Sapiora about any text, email or page: explain it, summarise it, fix it, translate it or write a reply.
+    Ask Gazivo about any text, email or page: explain it, summarise it, fix it, translate it or write a reply.
 
 **Description**
 
-    Ask Sapiora about any text you select in Chrome, including emails, or about the whole page.
+    Ask Gazivo about any text you select in Chrome, including emails, or about the whole page.
 
-    Right-click and choose Sapiora:
+    Right-click and choose Gazivo:
     - Explain this simply
     - Summarise this
     - Write a reply to this
@@ -81,15 +81,15 @@ Voice typing is handled by the phone or browser; our server never gets the audio
     - Quiz me on this
     - Ask something else
 
-    Choose the answer language: English, Tamil, Tanglish, Hindi, Telugu, Malayalam or Kannada. You see the text first and can change it. Press the button to copy it and open Sapiora, then paste and press Send.
+    Choose the answer language: English, Tamil, Tanglish, Hindi, Telugu, Malayalam or Kannada. You see the text first and can change it. Press the button to copy it and open Gazivo, then paste and press Send.
 
-    Quick ways in: the toolbar button, Alt+Shift+S, or type "sapiora" and a question in the address bar.
+    Quick ways in: the toolbar button, Alt+Shift+S, or type "gazivo" and a question in the address bar.
 
     PRIVATE BY DESIGN
     The extension has no standing access to your websites, tabs or history. It reads the text you select, or the page you are on, only at the moment you ask.
 
     GOOD TO KNOW
-    You need a Claude account. Answers are written by Claude, an AI made by Anthropic, and can be wrong. Sapiora is an independent app and isn't made by Anthropic or Google.
+    You need a Claude account. Answers are written by Claude, an AI made by Anthropic, and can be wrong. Gazivo is an independent app and isn't made by Anthropic or Google.
 
 **Category**: Productivity > Tools. **Language**: English
 
@@ -99,9 +99,9 @@ Voice typing is handled by the phone or browser; our server never gets the audio
 
 **Remote code**: No, I am not using remote code.
 
-**Single purpose**: send text the person chooses to Sapiora when they ask.
+**Single purpose**: send text the person chooses to Gazivo when they ask.
 
-**Why it needs contextMenus**: to add the Sapiora choices to the right-click menu.
+**Why it needs contextMenus**: to add the Gazivo choices to the right-click menu.
 
 **Why it needs activeTab**: to read the page the person is on, only after they choose a page action, press the toolbar button or use the shortcut.
 

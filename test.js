@@ -14,7 +14,7 @@ const run=async e=>{const dir=e.DATA_DIR||fs.mkdtempSync(path.join(os.tmpdir(),'
 const q=(content,x={})=>({messages:[{role:'user',content}],kind:'biz',about:'Tailor',...x});
 let s=await run({FAST_LIMIT:'8',BALANCED_LIMIT:'2',BEST_LIMIT:'2',DAILY_BUDGET_USD:'5',ADMIN_TOKEN:'0123456789abcdef',CONTACT_EMAIL:'<x>@y.z',OWNER_NAME:'Asha </script>`Rao',GOOGLE_SITE_VERIFICATION:'abc"'});
 let r=await s.post('/api/chat',q('hi'));ok('answers stream',r.ev.some(e=>e.t?.startsWith('Hello'))&&r.ev.at(-1).done===1);
-let c=seen.at(-1).b;ok('server writes the rules',c.system.includes('You are Sapiora')&&c.system.includes('small business')&&c.system.includes('Tailor')&&c.output_config.effort==='low'&&c.model==='claude-haiku-5-5'&&!c.fallbacks);
+let c=seen.at(-1).b;ok('server writes the rules',c.system.includes('You are Gazivo')&&c.system.includes('small business')&&c.system.includes('Tailor')&&c.output_config.effort==='low'&&c.model==='claude-haiku-5-5'&&!c.fallbacks);
 await s.post('/api/chat',q('hi',{deep:true,web:true,images:['QUJD']}));c=seen.at(-1).b;ok('think, search and photo reach Claude',c.output_config.effort==='high'&&c.tools.some(t=>t.name==='web_search')&&c.tools.some(t=>t.name==='calculate')&&c.messages[0].content[0].type==='image');
 r=await s.post('/api/chat',q('pause',{web:true}));ok('long searches resume, sources kept',r.ev.at(-1).sources?.[0]?.url==='https://example.com/a'&&seen.at(-1).b.messages.at(-1).role==='assistant');
 r=await s.post('/api/chat',q('refuse'));ok('refusal is reported',r.ev.at(-1).code==='refused');r=await s.post('/api/chat',q('busy'));ok('busy is reported',r.ev.at(-1).code==='busy');

@@ -1,22 +1,22 @@
 plugins { id 'com.android.application' }
 android {
-    namespace 'app.sapiora'
+    namespace 'app.gazivo'
     compileSdk 36
     defaultConfig {
-        applicationId sapioraAppId
+        applicationId gazivoAppId
         minSdk 24
         targetSdk 36
-        versionCode sapioraVersion.toInteger()
-        versionName "1.${sapioraVersion}"
-        manifestPlaceholders = [host: sapioraHost]
-        resValue 'string', 'site_link', """[{\\"relation\\":[\\"delegate_permission/common.handle_all_urls\\"],\\"target\\":{\\"namespace\\":\\"web\\",\\"site\\":\\"https://${sapioraHost}\\"}}]"""
+        versionCode gazivoVersion.toInteger()
+        versionName "1.${gazivoVersion}"
+        manifestPlaceholders = [host: gazivoHost]
+        resValue 'string', 'site_link', """[{\\"relation\\":[\\"delegate_permission/common.handle_all_urls\\"],\\"target\\":{\\"namespace\\":\\"web\\",\\"site\\":\\"https://${gazivoHost}\\"}}]"""
     }
     signingConfigs {
         release {
             if (System.getenv('KEYSTORE_FILE')) {
                 storeFile file(System.getenv('KEYSTORE_FILE'))
                 storePassword System.getenv('KEYSTORE_PASSWORD')
-                keyAlias System.getenv('KEY_ALIAS') ?: 'sapiora'
+                keyAlias System.getenv('KEY_ALIAS') ?: 'gazivo'
                 keyPassword System.getenv('KEY_PASSWORD') ?: System.getenv('KEYSTORE_PASSWORD')
             }
         }
@@ -26,7 +26,7 @@ android {
 }
 tasks.configureEach { t ->
     if (t.name.startsWith('preRelease')) t.doFirst {
-        if (sapioraHost.endsWith('example.com')) throw new GradleException('Set sapioraHost in gradle.properties to your real web address first.')
+        if (gazivoHost.endsWith('example.com')) throw new GradleException('Set gazivoHost in gradle.properties to your real web address first.')
     }
 }
 dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }

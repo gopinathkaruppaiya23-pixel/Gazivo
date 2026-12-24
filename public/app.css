@@ -1,4 +1,4 @@
-/* Sapiora: a poster of a living eye. Every shape has two round and two sharp corners, like the eye. */
+/* Gazivo: a poster of a living eye. Every shape has two round and two sharp corners, like the eye. */
 :root{color-scheme:light dark;--k:#ffd21f;--k2:#ffc31a;--iris:#e5391b;--bg:light-dark(#fff,#131210);--ink:light-dark(#141414,#f6f3ea);--mute:light-dark(#57554d,#bab6a8);--soft:light-dark(#f4f2ea,#262420);--line:light-dark(#d9d6ca,#46433b);--f:"Hanken Grotesk","Anek Tamil","Noto Sans",Arial,sans-serif;--d:"Unbounded","Anek Tamil","Hanken Grotesk",Arial,sans-serif;--r:20px 4px 20px 4px;--ex:50%;--ey:220px}
 :root[data-kind=job]{--k:#8ed1ff;--k2:#76c4fb;--iris:#1746d1}
 :root[data-kind=biz]{--k:#ff9d7a;--k2:#ff8c64;--iris:#0a6b4b}

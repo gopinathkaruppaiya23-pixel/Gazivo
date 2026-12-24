@@ -1,4 +1,4 @@
-// What people can ask for. Each is [name in the menu, instruction sent to Sapiora].
+// What people can ask for. Each is [name in the menu, instruction sent to Gazivo].
 export const ACTIONS={
  explain:['Explain this simply','Explain this in simple words.'],
  short:['Summarise this','Summarise this in a few short points.'],

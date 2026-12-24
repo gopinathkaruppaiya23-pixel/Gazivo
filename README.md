@@ -1,4 +1,4 @@
-# Sapiora
+# Gazivo
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/gopinathkaruppaiya23-pixel/sapiora)
 
@@ -14,7 +14,7 @@ A website, an installable web app and an Android app, all running from one small
 | Android project | `android/` |
 
 ## Free website (no server or key)
-`docs/` is a website whose buttons open Sapiora inside Claude. It is live at https://gopinathkaruppaiya23-pixel.github.io/sapiora/ from the `gh-pages` branch. After changing `docs/`, publish it with `git subtree push --prefix docs origin gh-pages`, or copy the files to that branch.
+`docs/` is a website whose buttons open Gazivo inside Claude. It is live at https://gopinathkaruppaiya23-pixel.github.io/sapiora/ from the `gh-pages` branch. After changing `docs/`, publish it with `git subtree push --prefix docs origin gh-pages`, or copy the files to that branch.
 
 ## 1. Run it on your computer
 Needs Node.js 22.13 or later.
@@ -44,9 +44,9 @@ Use your own domain, set `SITE_URL`, then add the site in Google Search Console 
 ## 5. Android app
 Do this after step 2, because the app opens your website.
 
-1. In `android/gradle.properties`, set `sapioraHost` and choose `sapioraAppId`.
+1. In `android/gradle.properties`, set `gazivoHost` and choose `gazivoAppId`.
 2. Create a signing key once and back it up safely:
-   `keytool -genkeypair -keystore sapiora.jks -alias sapiora -keyalg RSA -keysize 2048 -validity 10000`
+   `keytool -genkeypair -keystore gazivo.jks -alias gazivo -keyalg RSA -keysize 2048 -validity 10000`
 3. Set `KEYSTORE_FILE` and `KEYSTORE_PASSWORD`, then run `gradle bundleRelease` in `android/` (Gradle 8.13 or later 8.x, Java 17, Android SDK 36).
 4. Set `ANDROID_SHA256` on the server to the app signing fingerprint shown in Play Console, so the app opens full screen without a browser bar.
 
@@ -54,10 +54,10 @@ Do this after step 2, because the app opens your website.
 Everything to paste or upload is in `store/`.
 
 ## 7. Sign in with Google (optional)
-In Google Cloud Console, set up the consent screen, then create an OAuth client of type **Web application**. Add your site address (no path) under **Authorized JavaScript origins**. Put the client ID in `GOOGLE_CLIENT_ID`. No client secret is needed. People can still use Sapiora without signing in.
+In Google Cloud Console, set up the consent screen, then create an OAuth client of type **Web application**. Add your site address (no path) under **Authorized JavaScript origins**. Put the client ID in `GOOGLE_CLIENT_ID`. No client secret is needed. People can still use Gazivo without signing in.
 
 ## 8. Chrome extension
-It works straight away with Sapiora inside Claude: people copy the text and paste it. When your site is live, set `SITE` in `extension/config.js` and the text goes in by itself. To try it, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the `extension` folder. To publish it, zip the contents of that folder and upload it to the Chrome Web Store. Listing text is in `store/listing.md`.
+It works straight away with Gazivo inside Claude: people copy the text and paste it. When your site is live, set `SITE` in `extension/config.js` and the text goes in by itself. To try it, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the `extension` folder. To publish it, zip the contents of that folder and upload it to the Chrome Web Store. Listing text is in `store/listing.md`.
 
 ## Costs
 People choose a version at the top of the app. Prices per million tokens (input / output), December 2026:

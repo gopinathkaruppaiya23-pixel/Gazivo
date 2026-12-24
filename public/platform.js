@@ -1,6 +1,6 @@
-// Gives app.js what it needs when Sapiora runs on its own server: answers, storage on this device, voice and downloads.
+// Gives app.js what it needs when Gazivo runs on its own server: answers, storage on this device, voice and downloads.
 {
-window.SAPIORA={err:{rate_limited:"You've used today's free answers for this version. Choose another version at the top, or come back after midnight UTC.",busy:'Sapiora is very busy right now. Try again in a minute.',budget:"Sapiora has used today's free answers for everyone. Please come back tomorrow."}};
+window.GAZIVO={err:{rate_limited:"You've used today's free answers for this version. Choose another version at the top, or come back after midnight UTC.",busy:'Gazivo is very busy right now. Try again in a minute.',budget:"Gazivo has used today's free answers for everyone. Please come back tomorrow."}};
 const shrink=async f=>{const b=await createImageBitmap(f),k=Math.min(1,1568/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.86).split(',')[1]};
 let list=[],tier='';const pick=document.getElementById('ver');
 const show=()=>{pick.replaceChildren(...list.map(v=>new Option(`${v.name}, ${v.left} left`,v.key,false,v.key==tier)));pick.hidden=list.length<2};
@@ -17,7 +17,7 @@ async function sample(messages,{kind,about,deep,voice,webSearch,images=[],signal
  versions();if(!end)fail('upstream_error');if(!text.trim())fail('empty_completion');return{text,truncated:!!end.truncated,sources:end.sources}}
 sample.limits=async()=>({webSearch:true,images:{maxCount:4}});
 
-const open=new Promise((ok,no)=>{const r=indexedDB.open('sapiora',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});open.catch(()=>{});
+const open=new Promise((ok,no)=>{const r=indexedDB.open('gazivo',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});open.catch(()=>{});
 const tx=async(mode,f)=>{const d=await open;return new Promise((ok,no)=>{const t=d.transaction('kv',mode),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error)})};
 const snap=(id,v)=>({id,exists:v!==undefined,data:()=>v,metadata:{}});
 const db={doc:p=>({get:async()=>snap(p.split('/').pop(),await tx('readonly',s=>s.get(p))),delete:()=>tx('readwrite',s=>s.delete(p)),

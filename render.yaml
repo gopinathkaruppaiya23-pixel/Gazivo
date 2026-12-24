@@ -1,7 +1,7 @@
-# Render reads this file to set Sapiora up. In Render: New > Blueprint, then choose this repository.
+# Render reads this file to set Gazivo up. In Render: New > Blueprint, then choose this repository.
 services:
   - type: web
-    name: sapiora
+    name: gazivo
     runtime: docker
     plan: free
     region: singapore

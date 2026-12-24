@@ -3,8 +3,8 @@ const $=i=>document.getElementById(i),main=document.querySelector('main');
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const btn=(x,f,label)=>{const b=el('button',x);b.type='button';b.onclick=()=>f(b);if(label)b.setAttribute('aria-label',label);return b};
 const flash=(b,x)=>{const o=b.dataset.o??=b.textContent;b.textContent=x;setTimeout(()=>b.textContent=o,1600)};
-const S=window.SAPIORA||{};
-const TIP='Sapiora can make mistakes. Check important answers.';
+const S=window.GAZIVO||{};
+const TIP='Gazivo can make mistakes. Check important answers.';
 
 // the eye: lens, iris that can move inside it, and lashes for the big one
 let eyes=0;const eye=lash=>{const id='lens'+eyes++;let l='';if(lash)for(let i=0;i<11;i++){const a=Math.PI*(1.1+i*.08),o=i%2?1.34:1.56;l+=`<path d="M${200+Math.cos(a)*196} ${142+Math.sin(a)*112}L${200+Math.cos(a)*196*o} ${142+Math.sin(a)*108*o}"/>`}
@@ -59,8 +59,8 @@ function chart(raw){const c=JSON.parse(raw),V=c.values?.map(Number),N=c.labels?.
  else{const hi=Math.max(...V)||1;V.forEach((v,i)=>{const r=el('div',null,'br'),b=el('i',f(v));b.style.setProperty('--v',v/hi);r.append(el('span',N[i]),b);w.append(r)})}return w}
 // shown as an image, so nothing inside it can run or load anything
 function picture(raw){const x=new DOMParser().parseFromString(raw.includes('xmlns=')?raw:raw.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'),'image/svg+xml'),s=x.documentElement;if(s.localName!='svg'||x.querySelector('parsererror,script,foreignObject'))throw 0;const vb=(s.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number),W=vb[2]||1080,H=vb[3]||1080,k=1400/Math.max(W,H);s.setAttribute('width',Math.round(W*k));s.setAttribute('height',Math.round(H*k));
- const g=el('img',null,'pic'),w=el('div'),a=el('div',null,'act');g.alt=x.querySelector('title')?.textContent||'Picture made by Sapiora';g.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(s));w.append(g);
- if(dl)a.append(btn('Save picture',async b=>{try{const c=el('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);c.getContext('2d').drawImage(g,0,0,c.width,c.height);const data=await new Promise((ok,no)=>c.toBlob(z=>z?ok(z):no(),'image/png'));await dl.save({filename:'sapiora-picture.png',data});flash(b,'Saved')}catch(e){if(e?.code!='declined')flash(b,'Not available')}}));else a.append(el('span','To save it, right-click the picture, or press and hold it on a phone.','note'));w.append(a);return w}
+ const g=el('img',null,'pic'),w=el('div'),a=el('div',null,'act');g.alt=x.querySelector('title')?.textContent||'Picture made by Gazivo';g.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(s));w.append(g);
+ if(dl)a.append(btn('Save picture',async b=>{try{const c=el('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);c.getContext('2d').drawImage(g,0,0,c.width,c.height);const data=await new Promise((ok,no)=>c.toBlob(z=>z?ok(z):no(),'image/png'));await dl.save({filename:'gazivo-picture.png',data});flash(b,'Saved')}catch(e){if(e?.code!='declined')flash(b,'Not available')}}));else a.append(el('span','To save it, right-click the picture, or press and hold it on a phone.','note'));w.append(a);return w}
 const MAKE={quiz,chart,plot,svg:picture},DOING={plot:'Drawing the graph…',quiz:'Making your quiz…',chart:'Drawing the chart…',svg:'Drawing your picture…'};
 function widget(lang,text,done){const k=lang.toLowerCase();if(!Object.hasOwn(MAKE,k))return codeBox(lang,text,done);if(!done)return el('p',DOING[k],'note');try{return MAKE[k](text.trim())}catch{return codeBox(lang,text,done)}}
 
@@ -92,11 +92,11 @@ const mine={items:null};
 async function sendNote(n){if(!db||!uid)throw 0;const d=db.doc('feedback/'+uid);if(!mine.items){const s=await d.get();if(s.metadata?.fromCache&&!s.exists)throw 0;mine.items=s.exists?[...(s.data().items||[])]:[]}const items=[...mine.items,n].slice(-40);await d.set({items});mine.items=items}
 function feedback(t,host){if(host.querySelector('.fb'))return;const d=el('div',null,'fb'),r=el('div',null,'act'),tx=el('textarea'),lb=el('label'),ck=el('input'),out=el('p',null,'note');let why='';out.style.margin=0;tx.setAttribute('aria-label','What went wrong');tx.placeholder='What went wrong? (optional)';tx.maxLength=800;ck.type='checkbox';lb.append(ck,'Include this answer');
  for(const x of['Wrong','Too long','Not what I asked','Wrong language','Unkind or unsafe'])r.append(btn(x,b=>{why=x;for(const y of r.children)y.setAttribute('aria-pressed',y===b)}));
- const s=btn('Send report',async b=>{b.disabled=true;const n={at:Date.now(),good:false,why,text:tx.value.trim(),answer:ck.checked?t.content.slice(0,4000):''};try{await sendNote(n);t.fb='bad';store(cur);d.replaceChildren(el('p','Thank you. This was sent to the Sapiora team.','note'))}catch{b.disabled=false;out.textContent='Feedback could not be sent. Check your connection and try again, or copy it.';if(!d.querySelector('[data-copy]')){const c=btn('Copy feedback',k=>clip(k,`Sapiora feedback: ${why||'Problem'}. ${tx.value.trim()}${ck.checked?'\n\nAnswer:\n'+t.content:''}`));c.dataset.copy=1;const w=el('div',null,'act');w.append(c);d.append(w)}}});
+ const s=btn('Send report',async b=>{b.disabled=true;const n={at:Date.now(),good:false,why,text:tx.value.trim(),answer:ck.checked?t.content.slice(0,4000):''};try{await sendNote(n);t.fb='bad';store(cur);d.replaceChildren(el('p','Thank you. This was sent to the Gazivo team.','note'))}catch{b.disabled=false;out.textContent='Feedback could not be sent. Check your connection and try again, or copy it.';if(!d.querySelector('[data-copy]')){const c=btn('Copy feedback',k=>clip(k,`Gazivo feedback: ${why||'Problem'}. ${tx.value.trim()}${ck.checked?'\n\nAnswer:\n'+t.content:''}`));c.dataset.copy=1;const w=el('div',null,'act');w.append(c);d.append(w)}}});
  const w=el('div',null,'act');w.append(s,btn('Cancel',()=>d.remove()));d.append(el('b','Report this answer'),r,tx,lb,w,out);host.append(d);d.scrollIntoView({block:'nearest'})}
 
 // ---------- chat view ----------
-const ERR={rate_limited:'Messages were sent too quickly. Try again in a little while.',refused:"Sapiora can't help with that request. Try asking in a different way.",not_granted:'To chat, allow this page to use Claude, then reload.',sampling_disabled:"Claude isn't available for this account.",prompt_too_large:'That is too much text at once. Send a shorter part or a smaller file.',image_rejected:'That photo could not be used. Try a JPEG or PNG under 20 MB.',images_unavailable:'Photos are not available here. Send your question as text.',empty_completion:'No answer came back. Try asking in a different way.',cancelled:'Stopped.',...S.err,none:'Sapiora works when this page is open in Claude and you are signed in.'};
+const ERR={rate_limited:'Messages were sent too quickly. Try again in a little while.',refused:"Gazivo can't help with that request. Try asking in a different way.",not_granted:'To chat, allow this page to use Claude, then reload.',sampling_disabled:"Claude isn't available for this account.",prompt_too_large:'That is too much text at once. Send a shorter part or a smaller file.',image_rejected:'That photo could not be used. Try a JPEG or PNG under 20 MB.',images_unavailable:'Photos are not available here. Send your question as text.',empty_completion:'No answer came back. Try asking in a different way.',cancelled:'Stopped.',...S.err,none:'Gazivo works when this page is open in Claude and you are signed in.'};
 function mine_(t,edit){const d=el('div'),u=el('div',t.content,'u'),x=[];if(t.photos)x.push(t.photos>1?t.photos+' photos':'1 photo');(t.docs||[]).forEach(f=>x.push(f.name));if(x.length)u.append(el('div','Added: '+x.join(', '),'note'));d.append(u);
  if(edit){const r=el('div',null,'act r');r.append(btn('Edit',()=>{if(busy)return;const i=cur.turns.indexOf(t);cur.turns.length=i;$('msg').value=t.content;files=[...(t.files||[]).map(f=>({pic:f,name:f.name})),...(t.docs||[]).map(f=>({...f}))];if(!i){const c=cur;drop(c);who=c.mode;cur=null;face()}else store(cur);thumbs();draw();grow();$('msg').focus()}));d.append(r)}return d}
 let speaking=null;
@@ -130,7 +130,7 @@ async function ask(spoken=false){const c=cur,R=c.mode=='res',W=web||(R&&canWeb),
  const t={role:'assistant',content:''};
  try{if(!sample)throw{code:'none'};if(navigator.onLine===false)throw{code:'offline'};
   const r=await sample(h,{kind:c.mode,about:about[c.mode]||'',deep:Z,voice:spoken,signal:ctl.signal,...(im.length?{images:im}:W?{webSearch:true}:{}),onText:({text})=>{clearInterval(clock);st.textContent='';box.classList.remove('think');const s=$('log'),end=s.scrollHeight-s.scrollTop-s.clientHeight<90;md(b,cutNext(text,true).text,false);if(end)s.scrollTop=1e9}});
-  const p=cutNext(r.text);t.content=p.text||r.text;if(p.next.length&&!r.truncated)t.next=p.next;if(r.truncated)t.note='This answer was cut short. Ask Sapiora to continue.';if(r.sources?.length)t.sources=r.sources.slice(0,10).map(x=>({url:String(x.url),title:String(x.title||x.url)}))}
+  const p=cutNext(r.text);t.content=p.text||r.text;if(p.next.length&&!r.truncated)t.next=p.next;if(r.truncated)t.note='This answer was cut short. Ask Gazivo to continue.';if(r.sources?.length)t.sources=r.sources.slice(0,10).map(x=>({url:String(x.url),title:String(x.title||x.url)}))}
  catch(e){t.content=cutNext(e.text||'').text;t.note=e.code=='offline'?'You seem to be offline. Check your connection and try again.':ERR[e.code]||'Something went wrong. Nothing is lost: press Try again.'}
  clearInterval(clock);if(t.content){c.turns.push(t);c.at=Date.now();store(c)}if(busy===ctl){busy=null;$('go').textContent='Send'}
  if(cur===c){draw();if(!t.content){const d=el('div',null,'act');d.append(btn('Try again',()=>{if(!busy)ask()}));$('talk').append(el('p',t.note,'note'),d);$('log').scrollTop=1e9}}else side();after?.(t)}
@@ -161,7 +161,7 @@ for(const k of['dragover','dragleave','drop'])main.addEventListener(k,e=>{if(![.
 $('mic').onclick=()=>{if(hear){mic.stop();return}mic.start().catch(e=>{if(e?.code=='not_granted')$('mic').hidden=true;$('tip').textContent='Voice typing did not start. You can keep typing.'})};
 
 // ---------- controls ----------
-function hint(){$('tip').textContent=(cur?.mode||who)=='res'?(canWeb?'Research searches several sources, so it takes longer.':'Web search is not available here, so research uses what Sapiora already knows.'):TIP}
+function hint(){$('tip').textContent=(cur?.mode||who)=='res'?(canWeb?'Research searches several sources, so it takes longer.':'Web search is not available here, so research uses what Gazivo already knows.'):TIP}
 function face(){const m=MODE[who];if(!cur)document.documentElement.dataset.kind=who;for(const b of $('who').children)b.setAttribute('aria-pressed',b.dataset.w==who);$('h').textContent=m.h;$('al').textContent=m.al;$('about').placeholder=m.ph;if($('about').value!==about[who])$('about').value=about[who];$('eg').replaceChildren(...m.eg.map(x=>btn(x,()=>push(x))))}
 const flag=(id,on)=>$(id).setAttribute('aria-pressed',on),keep=()=>{try{localStorage.setItem('sg',JSON.stringify({web,deep}))}catch{}};
 try{const p=JSON.parse(localStorage.getItem('sg'));web=!!p?.web;deep=!!p?.deep}catch{}flag('web',web);flag('deep',deep);
@@ -173,7 +173,7 @@ $('f').addEventListener('submit',e=>{e.preventDefault();send()});$('msg').addEve
 $('add').onclick=()=>{if(busy)busy.abort();cur=null;menu(false);face();draw();$('msg').focus()};$('menu').onclick=()=>menu(true);$('shut').onclick=()=>menu(false);$('find').addEventListener('input',side);
 $('say').onclick=()=>{$('fout').textContent='';$('fd').showModal()};$('fdx').onclick=()=>$('fd').close();$('fgo').onclick=async()=>{const text=$('ft').value.trim();if(!text)return;try{await sendNote({at:Date.now(),good:false,why:'General',text});$('ft').value='';$('fout').textContent='Thank you. Your feedback was sent.'}catch{$('fout').textContent='It could not be sent. Check your connection and try again.'}};
 $('info').onclick=()=>$('pl').showModal();$('plx').onclick=()=>$('pl').close();$('runx').onclick=()=>$('run').close();$('run').addEventListener('close',()=>$('stage').replaceChildren());
-$('exp').onclick=async()=>{const b=$('exp'),c=cur;try{await dl.save({filename:(c.title.replace(/[^\p{L}\p{M}\p{N} -]/gu,'').trim().slice(0,50)||'chat')+'.md',data:`# ${c.title}\n\n`+c.turns.map(t=>`**${t.role=='user'?'You':'Sapiora'}:**\n\n${t.content}${t.sources?.length?'\n\nSources:\n'+t.sources.map(s=>'- '+s.url).join('\n'):''}`).join('\n\n---\n\n')});flash(b,'Saved')}catch(e){if(e?.code!='declined')flash(b,'Not available')}};
+$('exp').onclick=async()=>{const b=$('exp'),c=cur;try{await dl.save({filename:(c.title.replace(/[^\p{L}\p{M}\p{N} -]/gu,'').trim().slice(0,50)||'chat')+'.md',data:`# ${c.title}\n\n`+c.turns.map(t=>`**${t.role=='user'?'You':'Gazivo'}:**\n\n${t.content}${t.sources?.length?'\n\nSources:\n'+t.sources.map(s=>'- '+s.url).join('\n'):''}`).join('\n\n---\n\n')});flash(b,'Saved')}catch(e){if(e?.code!='declined')flash(b,'Not available')}};
 
 // ---------- talking by voice ----------
 let voice=null; // {heard} while the talk screen is open
@@ -189,14 +189,14 @@ $('tkeye').onclick=async()=>{if(!voice||busy)return;const v=voice;
 const hush=()=>{voice=null;after=null;try{if(hear)mic.stop();tts?.stop()}catch{}};$('tkx').onclick=()=>T.close();T.addEventListener('close',hush);
 
 // ---------- what's new ----------
-const NEWS={id:'2026-12-24',list:[['Maths and science','Clear formulas, graphs you can see, and a real calculator behind the answers.'],['Research','Searches several sources, links each claim and says how sure it is.'],['Work','Emails, meeting notes, Excel formulas, reports and slides.'],['Quizzes, posters and charts','Ask for any of them and use them right in the chat.']]};
+const NEWS={id:'2026-12-24-name',list:[['A new name','Sapiora is now Gazivo. Everything else stays the same, and your chats are safe.'],['Maths and science','Clear formulas, graphs you can see, and a real calculator behind the answers.'],['Research','Searches several sources, links each claim and says how sure it is.'],['Work','Emails, meeting notes, Excel formulas, reports and slides.'],['Quizzes, posters and charts','Ask for any of them and use them right in the chat.']]};
 const mark=()=>{$('news').hidden=true;$('dot').hidden=true;try{localStorage.setItem('sg-news',NEWS.id)}catch{}};
 function news(){let seen=null,old=false;try{seen=localStorage.getItem('sg-news');old=!!localStorage.getItem('sg')}catch{return}if(seen===NEWS.id)return;if(!seen&&!old&&!chats.length){mark();return}$('news').hidden=$('dot').hidden=false}
 $('nl').replaceChildren(...NEWS.list.flatMap(([a,b])=>[el('h3',a),el('p',b)]));
 const openNews=()=>{menu(false);$('nw').showModal();mark()};$('newsb').onclick=$('see').onclick=openNews;$('newsx').onclick=mark;$('nwx').onclick=()=>$('nw').close();
 
 // ---------- telling friends ----------
-{const L=location.origin,T=`Try Sapiora, an AI assistant that works in any language, including Tamil and Tanglish. Ask it one real question and tell me what you think:\n${L}`;$('wa').href='https://wa.me/?text='+encodeURIComponent(T);$('cl').onclick=e=>clip(e.currentTarget,L)}
+{const L=location.origin,T=`Try Gazivo, an AI assistant that works in any language, including Tamil and Tanglish. Ask it one real question and tell me what you think:\n${L}`;$('wa').href='https://wa.me/?text='+encodeURIComponent(T);$('cl').onclick=e=>clip(e.currentTarget,L)}
 
 // ---------- the eye watches the pointer, or the text being typed ----------
 $('eye').innerHTML=eye(true);for(const e of document.querySelectorAll('[data-eye]'))e.innerHTML=eye();

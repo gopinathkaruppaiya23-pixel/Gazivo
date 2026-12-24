@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "Sapiora: Ask AI about any text",
-  "short_name": "Sapiora",
-  "version": "1.2.0",
-  "description": "Ask Sapiora about any text, email or page: explain it, summarise it, fix it, translate it or write a reply.",
+  "name": "Gazivo: Ask AI about any text",
+  "short_name": "Gazivo",
+  "version": "1.3.0",
+  "description": "Ask Gazivo about any text, email or page: explain it, summarise it, fix it, translate it or write a reply.",
   "minimum_chrome_version": "111",
   "permissions": ["contextMenus", "activeTab", "scripting"],
   "background": {"service_worker": "background.js", "type": "module"},
-  "action": {"default_title": "Ask Sapiora", "default_icon": {"32": "icon-32.png", "128": "icon-128.png"}},
-  "commands": {"ask": {"suggested_key": {"default": "Alt+Shift+S"}, "description": "Ask Sapiora about the selected text or this page"}},
-  "omnibox": {"keyword": "sapiora"},
+  "action": {"default_title": "Ask Gazivo", "default_icon": {"32": "icon-32.png", "128": "icon-128.png"}},
+  "commands": {"ask": {"suggested_key": {"default": "Alt+Shift+S"}, "description": "Ask Gazivo about the selected text or this page"}},
+  "omnibox": {"keyword": "gazivo"},
   "icons": {"32": "icon-32.png", "128": "icon-128.png"}
 }
