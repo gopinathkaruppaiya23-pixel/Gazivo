@@ -4,7 +4,7 @@ const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;
 const btn=(x,f,label)=>{const b=el('button',x);b.type='button';b.onclick=()=>f(b);if(label)b.setAttribute('aria-label',label);return b};
 const flash=(b,x)=>{const o=b.dataset.o??=b.textContent;b.textContent=x;setTimeout(()=>b.textContent=o,1600)};
 const S=window.SAPIORA||{};
-const TIP='Answers come from Claude and can be wrong.';
+const TIP='Sapiora can make mistakes. Check important answers.';
 
 // the eye: lens, iris that can move inside it, and lashes for the big one
 let eyes=0;const eye=lash=>{const id='lens'+eyes++;let l='';if(lash)for(let i=0;i<11;i++){const a=Math.PI*(1.1+i*.08),o=i%2?1.34:1.56;l+=`<path d="M${200+Math.cos(a)*196} ${142+Math.sin(a)*112}L${200+Math.cos(a)*196*o} ${142+Math.sin(a)*108*o}"/>`}

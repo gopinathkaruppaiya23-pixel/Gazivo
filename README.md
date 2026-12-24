@@ -2,6 +2,8 @@
 
 Founder and CEO: **Narendran**
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/gopinathkaruppaiya23-pixel/sapiora)
+
 A website, an installable web app and an Android app, all running from one small server. Answers come from Claude through the Anthropic API.
 
 | Part | Where |
