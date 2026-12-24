@@ -6,6 +6,10 @@ const flash=(b,x)=>{const o=b.dataset.o??=b.textContent;b.textContent=x;setTimeo
 const S=window.SAPIORA||{};
 const TIP='Answers come from Claude and can be wrong.';
 
+// the eye: lens, iris that can move inside it, and lashes for the big one
+let eyes=0;const eye=lash=>{const id='lens'+eyes++;let l='';if(lash)for(let i=0;i<11;i++){const a=Math.PI*(1.1+i*.08),o=i%2?1.34:1.56;l+=`<path d="M${200+Math.cos(a)*196} ${142+Math.sin(a)*112}L${200+Math.cos(a)*196*o} ${142+Math.sin(a)*108*o}"/>`}
+ return `<svg class="eye" viewBox="${lash?'-60 -30 520 280':'-6 32 412 220'}" width="100%" height="100%" aria-hidden="true"><g stroke="${lash?'var(--on)':'none'}" stroke-width="13" stroke-linecap="round">${l}</g><g class="lid"><clipPath id="${id}"><path d="M8 142Q200 -46 392 142Q200 330 8 142Z"/></clipPath><path d="M8 142Q200 -46 392 142Q200 330 8 142Z" fill="#fff"/><g clip-path="url(#${id})"><g class="look"><circle class="ir" cx="200" cy="142" r="76"/><circle cx="200" cy="142" r="50" fill="var(--k)"/><circle cx="200" cy="142" r="29" fill="#141414"/><circle cx="219" cy="123" r="11" fill="#fff"/></g></g><path d="M8 142Q200 -46 392 142Q200 330 8 142Z" fill="none" stroke="#141414" stroke-width="15" stroke-linejoin="round"/></g></svg>`};
+
 // ---------- the four kinds of chat ----------
 const MODE={
 any:{h:'What do you want to know?',al:'About you',ph:'Such as: I live in Chennai, I run 400 m, I like short answers',
@@ -54,7 +58,7 @@ const ERR={rate_limited:'Messages were sent too quickly. Try again in a little w
 function mine_(t,edit){const d=el('div'),u=el('div',t.content,'u'),x=[];if(t.photos)x.push(t.photos>1?t.photos+' photos':'1 photo');(t.docs||[]).forEach(f=>x.push(f.name));if(x.length)u.append(el('div','Added: '+x.join(', '),'note'));d.append(u);
  if(edit){const r=el('div',null,'act r');r.append(btn('Edit',()=>{if(busy)return;const i=cur.turns.indexOf(t);cur.turns.length=i;$('msg').value=t.content;files=[...(t.files||[]).map(f=>({pic:f,name:f.name})),...(t.docs||[]).map(f=>({...f}))];if(!i){const c=cur;drop(c);who=c.mode;cur=null;face()}else store(cur);thumbs();draw();grow();$('msg').focus()}));d.append(r)}return d}
 let speaking=null;
-function answer(t,last){const d=el('div',null,'a'),b=el('div');md(b,t.content);d.append(b);
+function answer(t,last){const d=el('div',null,'a'),b=el('div');d.innerHTML=eye();md(b,t.content);d.append(b);
  const s=(t.sources||[]).filter(x=>/^https?:\/\//.test(x.url));if(s.length){const q=el('div',null,'src');q.append(el('b','Sources'),...s.map(x=>link(x.url,x.title||x.url)));d.append(q)}
  if(t.note)d.append(el('p',t.note,'note'));
  const r=el('div',null,'act');r.append(btn('Copy',k=>clip(k,t.content)));
@@ -62,7 +66,7 @@ function answer(t,last){const d=el('div',null,'a'),b=el('div');md(b,t.content);d
  if(last&&!busy)r.append(btn('Try again',()=>{if(busy)return;cur.turns.pop();ask()}));
  r.append(btn(t.fb=='good'?'Marked good':'Good',async k=>{t.fb='good';k.textContent='Marked good';store(cur);sendNote({at:Date.now(),good:true}).catch(()=>{})}),btn('Report',()=>feedback(t,d)));d.append(r);
  if(last&&!busy&&t.next?.length){const n=el('div',null,'nx');n.append(...t.next.map(x=>btn(x,()=>push(x))));d.append(n)}return d}
-function draw(){const home=!cur;$('hi').hidden=$('below').hidden=!home;main.classList.toggle('home',home);$('ttl').textContent=cur?.title||'New chat';$('exp').hidden=!dl||!cur;
+function draw(){const home=!cur;document.documentElement.dataset.kind=cur?.mode in MODE?cur.mode:who;$('hi').hidden=$('below').hidden=!home;main.classList.toggle('home',home);$('ttl').textContent=cur?.title||'New chat';$('exp').hidden=!dl||!cur;
  const T=cur?.turns||[],lu=T.findLastIndex(x=>x.role=='user');$('talk').replaceChildren(...T.map((t,i)=>t.role=='user'?mine_(t,!busy&&i==lu):answer(t,i==T.length-1)));$('log').scrollTop=cur?$('log').scrollHeight:0;side()}
 function side(){const q=$('find').value.trim().toLowerCase(),L=chats.filter(c=>!q||(c.title+' '+c.turns.map(t=>t.content).join(' ')).toLowerCase().includes(q)).sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||b.at-a.at);
  $('chats').replaceChildren(...L.map(c=>{const d=el('div',null,'c'),h=el('div'),t=btn((c.pin?'Pinned: ':'')+c.title,()=>{if(busy)busy.abort();cur=c;menu(false);draw()});t.className='t';d.dataset.on=c===cur;d.dataset.id=c.id;
@@ -78,11 +82,11 @@ const menu=o=>{$('side').classList.toggle('open',o);$('shut').hidden=!o};
 const bytes=s=>new TextEncoder().encode(s).length;
 const full=t=>t.content+(t.photos?`\n[${t.photos} photo(s) were attached to this message.]`:'')+(t.docs||[]).map(f=>`\n\n<file name="${f.name.replace(/[<>"\n]/g,' ')}">\n${f.text}\n</file>`).join('');
 async function ask(){const c=cur,ctl=busy=new AbortController,q=c.turns.at(-1),im=q.files||[];$('go').textContent='Stop';draw();
- const box=el('div',null,'a'),st=el('p','','note'),b=el('div'),t0=Date.now(),label=web&&!im.length?'Searching and thinking':deep?'Thinking deeply':'Thinking',tick=()=>st.textContent=`${label}… ${Math.round((Date.now()-t0)/1000)} s`;tick();const clock=setInterval(tick,1000);box.append(b,st);$('talk').append(box);$('log').scrollTop=1e9;
+ const box=el('div',null,'a think'),st=el('p','','note'),b=el('div'),t0=Date.now(),label=web&&!im.length?'Searching and thinking':deep?'Thinking deeply':'Thinking',tick=()=>st.textContent=`${label}… ${Math.round((Date.now()-t0)/1000)} s`;tick();const clock=setInterval(tick,1000);box.innerHTML=eye();box.append(b,st);$('talk').append(box);$('log').scrollTop=1e9;
  let h=c.turns.map(t=>({role:t.role,content:full(t)})).slice(-40),size=h.reduce((n,t)=>n+bytes(t.content),0);while(h.length>1&&size>200000)size-=bytes(h.shift().content);
  const t={role:'assistant',content:''};
  try{if(!sample)throw{code:'none'};if(navigator.onLine===false)throw{code:'offline'};
-  const r=await sample(h,{kind:c.mode,about:about[c.mode]||'',deep,signal:ctl.signal,...(im.length?{images:im}:web?{webSearch:true}:{}),onText:({text})=>{clearInterval(clock);st.textContent='';const s=$('log'),end=s.scrollHeight-s.scrollTop-s.clientHeight<90;md(b,cutNext(text,true).text,false);if(end)s.scrollTop=1e9}});
+  const r=await sample(h,{kind:c.mode,about:about[c.mode]||'',deep,signal:ctl.signal,...(im.length?{images:im}:web?{webSearch:true}:{}),onText:({text})=>{clearInterval(clock);st.textContent='';box.classList.remove('think');const s=$('log'),end=s.scrollHeight-s.scrollTop-s.clientHeight<90;md(b,cutNext(text,true).text,false);if(end)s.scrollTop=1e9}});
   const p=cutNext(r.text);t.content=p.text||r.text;if(p.next.length&&!r.truncated)t.next=p.next;if(r.truncated)t.note='This answer was cut short. Ask Sapiora to continue.';if(r.sources?.length)t.sources=r.sources.slice(0,10).map(x=>({url:String(x.url),title:String(x.title||x.url)}))}
  catch(e){t.content=cutNext(e.text||'').text;t.note=e.code=='offline'?'You seem to be offline. Check your connection and try again.':ERR[e.code]||'Something went wrong. Nothing is lost: press Try again.'}
  clearInterval(clock);if(t.content){c.turns.push(t);c.at=Date.now();store(c)}if(busy===ctl){busy=null;$('go').textContent='Send'}
@@ -114,7 +118,7 @@ for(const k of['dragover','dragleave','drop'])main.addEventListener(k,e=>{if(![.
 $('mic').onclick=()=>{if(hear){mic.stop();return}mic.start().catch(e=>{if(e?.code=='not_granted')$('mic').hidden=true;$('tip').textContent='Voice typing did not start. You can keep typing.'})};
 
 // ---------- controls ----------
-function face(){const m=MODE[who];for(const b of $('who').children)b.setAttribute('aria-pressed',b.dataset.w==who);$('h').textContent=m.h;$('al').textContent=m.al;$('about').placeholder=m.ph;if($('about').value!==about[who])$('about').value=about[who];$('eg').replaceChildren(...m.eg.map(x=>btn(x,()=>push(x))))}
+function face(){const m=MODE[who];if(!cur)document.documentElement.dataset.kind=who;for(const b of $('who').children)b.setAttribute('aria-pressed',b.dataset.w==who);$('h').textContent=m.h;$('al').textContent=m.al;$('about').placeholder=m.ph;if($('about').value!==about[who])$('about').value=about[who];$('eg').replaceChildren(...m.eg.map(x=>btn(x,()=>push(x))))}
 const flag=(id,on)=>$(id).setAttribute('aria-pressed',on),keep=()=>{try{localStorage.setItem('sg',JSON.stringify({web,deep}))}catch{}};
 try{const p=JSON.parse(localStorage.getItem('sg'));web=!!p?.web;deep=!!p?.deep}catch{}flag('web',web);flag('deep',deep);
 $('web').onclick=()=>{web=!web;flag('web',web);keep();$('tip').textContent=web?'Search is on: answers use the web and show sources. It takes longer.':TIP};
@@ -127,9 +131,15 @@ $('say').onclick=()=>{$('fout').textContent='';$('fd').showModal()};$('fdx').onc
 $('info').onclick=()=>$('pl').showModal();$('plx').onclick=()=>$('pl').close();$('runx').onclick=()=>$('run').close();$('run').addEventListener('close',()=>$('stage').replaceChildren());
 $('exp').onclick=async()=>{const b=$('exp'),c=cur;try{await dl.save({filename:(c.title.replace(/[^\p{L}\p{M}\p{N} -]/gu,'').trim().slice(0,50)||'chat')+'.md',data:`# ${c.title}\n\n`+c.turns.map(t=>`**${t.role=='user'?'You':'Sapiora'}:**\n\n${t.content}${t.sources?.length?'\n\nSources:\n'+t.sources.map(s=>'- '+s.url).join('\n'):''}`).join('\n\n---\n\n')});flash(b,'Saved')}catch(e){if(e?.code!='declined')flash(b,'Not available')}};
 
-// ---------- the eye ----------
-{let s='';for(let i=0;i<=16;i++){const a=Math.PI*(1.08+i*.0525),x=380,y=150;s+=`<path d="M${x+Math.cos(a)*200} ${y+Math.sin(a)*112}L${x+Math.cos(a)*(i%2?262:300)} ${y+Math.sin(a)*(i%2?132:148)}" stroke="var(--on)" stroke-width="7" stroke-linecap="round"/>`}
-$('eye').innerHTML=s+`<path d="M190 138Q380 -12 570 138Q380 288 190 138Z" fill="#fff" stroke="var(--on)" stroke-width="8" stroke-linejoin="round"/><circle cx="380" cy="136" r="56" fill="#e5391b"/><circle cx="380" cy="136" r="38" fill="#ffd21f"/><circle cx="380" cy="136" r="21" fill="#141414"/><circle cx="391" cy="125" r="7" fill="#fff"/>`}
+// ---------- the eye watches the pointer, or the text being typed ----------
+$('eye').innerHTML=eye(true);for(const e of document.querySelectorAll('[data-eye]'))e.innerHTML=eye();
+const gaze=(x,y)=>{for(const g of document.querySelectorAll('#eye .look,#brand .look')){const r=g.closest('svg').getBoundingClientRect(),dx=x-r.left-r.width/2,dy=y-r.top-r.height/2,n=Math.hypot(dx,dy)||1,k=Math.min(1,n/260);g.style.transform=`translate(${dx/n*k*62}px,${dy/n*k*26}px)`}};
+let tick=0;addEventListener('pointermove',e=>{if(tick)return;tick=requestAnimationFrame(()=>{tick=0;gaze(e.clientX,e.clientY)})},{passive:true});
+const read=()=>{const r=$('msg').getBoundingClientRect();gaze(r.left+Math.min(r.width-20,20+$('msg').value.length*9%(r.width-40)),r.top+20)};$('msg').addEventListener('input',read);$('msg').addEventListener('focus',read);
+// the rays start from the middle of the eye
+function rays(){if(cur)return;const e=$('eye').getBoundingClientRect(),m=main.getBoundingClientRect();if(!e.width)return;const R=document.documentElement.style;R.setProperty('--ex',e.left-m.left+e.width/2+'px');R.setProperty('--ey',e.top-m.top+main.scrollTop+e.height*.6+'px')}
+const seen=new ResizeObserver(rays);seen.observe($('eye'));seen.observe($('below'));seen.observe($('box'));addEventListener('resize',rays);
+addEventListener('keydown',e=>{if(e.key=='Escape')menu(false)});document.getElementById('app').addEventListener('click',e=>{if($('side').classList.contains('open')&&!e.target.closest('aside,#menu')&&e.target.isConnected)menu(false)});
 
 // ---------- start ----------
 // The Chrome extension opens /app#ask=text. The text is only put in the box: the person still presses Send.
