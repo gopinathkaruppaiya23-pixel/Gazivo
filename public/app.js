@@ -131,6 +131,9 @@ $('say').onclick=()=>{$('fout').textContent='';$('fd').showModal()};$('fdx').onc
 $('info').onclick=()=>$('pl').showModal();$('plx').onclick=()=>$('pl').close();$('runx').onclick=()=>$('run').close();$('run').addEventListener('close',()=>$('stage').replaceChildren());
 $('exp').onclick=async()=>{const b=$('exp'),c=cur;try{await dl.save({filename:(c.title.replace(/[^\p{L}\p{M}\p{N} -]/gu,'').trim().slice(0,50)||'chat')+'.md',data:`# ${c.title}\n\n`+c.turns.map(t=>`**${t.role=='user'?'You':'Sapiora'}:**\n\n${t.content}${t.sources?.length?'\n\nSources:\n'+t.sources.map(s=>'- '+s.url).join('\n'):''}`).join('\n\n---\n\n')});flash(b,'Saved')}catch(e){if(e?.code!='declined')flash(b,'Not available')}};
 
+// ---------- telling friends ----------
+{const L=location.origin,T=`Try Sapiora, an AI assistant that works in any language, including Tamil and Tanglish. Ask it one real question and tell me what you think:\n${L}`;$('wa').href='https://wa.me/?text='+encodeURIComponent(T);$('cl').onclick=e=>clip(e.currentTarget,L)}
+
 // ---------- the eye watches the pointer, or the text being typed ----------
 $('eye').innerHTML=eye(true);for(const e of document.querySelectorAll('[data-eye]'))e.innerHTML=eye();
 const gaze=(x,y)=>{for(const g of document.querySelectorAll('#eye .look,#brand .look')){const r=g.closest('svg').getBoundingClientRect(),dx=x-r.left-r.width/2,dy=y-r.top-r.height/2,n=Math.hypot(dx,dy)||1,k=Math.min(1,n/260);g.style.transform=`translate(${dx/n*k*62}px,${dy/n*k*26}px)`}};
