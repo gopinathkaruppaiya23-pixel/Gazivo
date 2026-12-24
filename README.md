@@ -15,6 +15,9 @@ A website, an installable web app and an Android app, all running from one small
 | Server, limits and spending cap | `server.js` |
 | Android project | `android/` |
 
+## Free website (no server or key)
+`docs/` is a website whose buttons open Sapiora inside Claude. On GitHub, open **Settings > Pages**, choose **Deploy from a branch**, then `main` and `/docs`.
+
 ## 1. Run it on your computer
 Needs Node.js 20 or later.
 
