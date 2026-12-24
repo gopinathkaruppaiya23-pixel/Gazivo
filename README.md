@@ -32,7 +32,7 @@ Open http://localhost:3000
 
 What the free setup means:
 - **Google's rules for the free tier**: adults only, not for people in the EEA, Switzerland or the UK, and Google may use messages and have people review them. The welcome and privacy pages say this, and the server enforces the region.
-- **Shared daily limit**: about 500 answers a day on the Fast model for everyone together. Google shows your real limit in AI Studio.
+- **Shared daily limits**: each free Google model has its own. Gazivo uses Gemini Flash-Lite first and hands over to a second Flash-Lite and then Gemma when one is used up. Google shows your real limits in AI Studio. Each person gets 100 messages a day (`FREE_FAST_LIMIT`). Keep billing off on the key's project, so it can never cost money.
 - **No web search**, so Search and Research are hidden.
 - Render's free plan sleeps after 15 minutes without visitors, and forgets counts and feedback when it does.
 

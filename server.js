@@ -9,10 +9,10 @@ const BUDGET=num('DAILY_BUDGET_USD',1),MAX_OUT=num('MAX_TOKENS',12000),HOPS=num(
 // price = US dollars per million tokens: input, output, cache read. Check https://claude.com/pricing if you change a model.
 // Which AI answers: Claude if there is an Anthropic key, otherwise Google's free Gemini.
 const KEY=(env.ANTHROPIC_API_KEY||'').trim(),GKEY=(env.GEMINI_API_KEY||'').trim(),FREE=!KEY&&!!GKEY;delete env.ANTHROPIC_API_KEY;delete env.GEMINI_API_KEY;
-const AI=FREE?{name:'Gemini',maker:'Google'}:{name:'Claude',maker:'Anthropic'},FREE_DAY=num('FREE_ANSWERS_PER_DAY',450);
+const AI=FREE?{name:'Gemini or Gemma',maker:'Google'}:{name:'Claude',maker:'Anthropic'},FREE_DAY=num('FREE_DAILY_STOP',5000) /* a safety stop: Google's own free limits come first */;
 const TIERS=FREE?{
-fast:{name:'Fast',model:env.GEMINI_FAST||'gemini-3.5-flash-lite',limit:num('FAST_LIMIT',20),price:[0,0,0]},
-best:{name:'Best',model:env.GEMINI_BEST||'gemini-helium',limit:num('BEST_LIMIT',2),price:[0,0,0]}}:{
+fast:{name:'Fast',model:env.GEMINI_FAST||'gemini-3.5-flash-lite',limit:num('FREE_FAST_LIMIT',100),price:[0,0,0]},
+best:{name:'Best',model:env.GEMINI_BEST||'gemini-helium',limit:num('FREE_BEST_LIMIT',3),price:[0,0,0]}}:{
 fast:{name:'Fast',model:'claude-haiku-5-5',limit:num('FAST_LIMIT',20),price:[.1,.5,.1],long:[.5,2.5,.5]}, // long = prompts over 100,000 tokens
 balanced:{name:'Balanced',model:'claude-sonnet-5-6',limit:num('BALANCED_LIMIT',5),price:[2,10,.1]},
 best:{name:'Best',model:'claude-opus-5-6',limit:num('BEST_LIMIT',3),price:[4,20,.2]}};
@@ -66,6 +66,9 @@ function clean(b){const m=b?.messages;if(!Array.isArray(m)||!m.length||m.length>
  const im=Array.isArray(b.images)?b.images:[];if(im.length>4||im.some(x=>typeof x!=='string'||x.length>3e6||!/^[A-Za-z0-9+/]+=*$/.test(x)))throw fail(400,'image_rejected');
  if(im.length)out.at(-1).content=[...im.map(data=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data}})),{type:'text',text:out.at(-1).content}];return out}
 const upstream=e=>e instanceof Anthropic.APIUserAbortError?'cancelled':e instanceof Anthropic.RateLimitError?'busy':e instanceof Anthropic.AuthenticationError||e instanceof Anthropic.PermissionDeniedError?'upstream_error':e instanceof Anthropic.BadRequestError?'invalid_request':e instanceof Anthropic.APIError&&e.status===529?'busy':'upstream_error';
+const usedUp=new Map,pacific=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'}); // Google's daily limits start again at midnight Pacific time
+// Gemma reads only about 16,000 tokens a minute, so it gets the newest part of a long chat
+function recent(m){let n=0,i=m.length;while(i>0&&(i===m.length||n<20000)){i--;const c=m[i].content;n+=typeof c==='string'?c.length:2000+(c.at(-1).text||'').length}while(m[i].role!=='user')i++;return m.slice(i)}
 async function chat(req,res){if(active>=30)throw fail(503,'busy');const b=await body(req,13e6),messages=clean(b),acc=account(req),id=person(req,res),net=acc?null:network(req),deep=b.deep===true,web=b.web===true&&!FREE,tier=Object.hasOwn(TIERS,b.tier)&&TIERS[b.tier].limit?b.tier:OPEN[0][0],T=TIERS[tier],limit=allowed(req,T),mine=id+':'+tier,ours=net&&net+':'+tier;roll();
  if(FREE){if(b.agreed!==true)throw fail(403,'agree');if(CLOSED.has(String(req.headers['cf-ipcountry']||'').toUpperCase()))throw fail(451,'region');if((use.free||0)>=FREE_DAY)throw fail(503,'budget')}
  if((use.count[mine]||0)>=limit||(ours&&(use.count[ours]||0)>=T.limit*5))throw fail(429,'rate_limited');if(active>=30)throw fail(503,'busy');
@@ -74,10 +77,11 @@ async function chat(req,res){if(active>=30)throw fail(503,'busy');const b=await 
  held+=hold;active++;use.count[mine]=(use.count[mine]||0)+1;if(ours)use.count[ours]=(use.count[ours]||0)+1;let spent=0,shown=false;
  const ctl=new AbortController;res.on('close',()=>ctl.abort());const send=o=>{if(!res.destroyed)res.write(`data: ${JSON.stringify(o)}\n\n`)};
  res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','cache-control':'no-store','x-accel-buffering':'no'});const beat=setInterval(()=>res.write(': wait\n\n'),15000);
- if(FREE){try{const say=t=>{shown=true;send({t})},sys=rules(b.kind,b.about,FOUNDER,undefined,b.voice===true,AI);
-  // each free model has its own limit, so when one is full or overloaded the next one answers
-  const line=[...(tier==='best'?[T.model]:[]),TIERS.fast.model,env.GEMINI_BACKUP||'gemini-3.1-flash-lite'];let r,used;use.free=(use.free||0)+1;
-  for(let i=0;;i++){used=line[i];try{r=await askGoogle({key:GKEY,model:used,system:sys,messages:messages.slice(),level:deep?'high':b.kind==='sci'?'medium':'low',max,signal:ctl.signal,onText:say,onReset:text=>send({reset:text}),tool:CALC,run:i=>calculate(i.expression),backup:i<line.length-1});break}catch(e){if(shown||i>=line.length-1||!['full','busy','upstream_error'].includes(e.code)||e.status===400&&i===line.length-2)throw e}}
+ if(FREE){try{const say=t=>{shown=true;send({t})},gemma=m=>m.startsWith('gemma');
+  // Each free model has its own daily and minute limits, so when one is used up or overloaded the next one answers.
+  // Gemma has far more free answers but is often busy, so it comes last. If all were busy, wait for the first one.
+  const today=pacific(),open=[...(tier==='best'?[T.model]:[]),TIERS.fast.model,env.GEMINI_BACKUP||'gemini-3.1-flash-lite',env.GEMINI_LAST||'gemma-4-26b-a4b-it'].filter(m=>usedUp.get(m)!==today),line=open.length?[...open,open.find(m=>m!==T.model||tier!=='best')||open[0]]:[TIERS.fast.model];let r,used;use.free=(use.free||0)+1;
+  for(let i=0;;i++){used=line[i];try{r=await askGoogle({key:GKEY,model:used,system:rules(b.kind,b.about,FOUNDER,undefined,b.voice===true,{name:gemma(used)?'Gemma':'Gemini',maker:'Google'}),messages:gemma(used)?recent(messages):messages.slice(),level:deep?'high':b.kind==='sci'?'medium':gemma(used)?'minimal':'low',max,signal:ctl.signal,onText:say,onReset:text=>{shown=!!text;send({reset:text})},tool:CALC,run:i=>calculate(i.expression),backup:i<line.length-1});break}catch(e){if(e.day)usedUp.set(used,today);if(shown||i>=line.length-1||!['full','busy','upstream_error'].includes(e.code)||e.status===400&&i>0)throw e}}
   const note=tier==='best'&&used!==T.model?'Best is busy or full for now, so Fast answered this one.':'';use.free+=r.calls-1;send({done:1,left:Math.max(0,limit-use.count[mine]),truncated:r.truncated,...(note?{note}:{})})}
   catch(e){const code=e instanceof GoogleError?(e.code==='full'?'budget':e.code):'upstream_error';if(code!=='cancelled')console.error(new Date().toISOString(),'answer failed:',e?.status||'',code,String(e?.message||'').replaceAll(GKEY,'[key]').slice(0,200));if(!shown&&code!=='cancelled'){use.count[mine]--;if(ours)use.count[ours]--}send({code})}
   finally{clearInterval(beat);held-=hold;active--;saveUse();res.end()}return}

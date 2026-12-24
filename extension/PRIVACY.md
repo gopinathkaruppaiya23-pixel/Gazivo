@@ -10,6 +10,6 @@ Last updated: 24 December 2026
 
 **Where the text goes.** The extension shows you the text first. When you press "Open in Gazivo", it opens Gazivo with the text already in the message box. Nothing is sent to the Gazivo server until you press Send there. The extension itself has no server and doesn't collect, store, sell or share anything.
 
-**After you press Send.** your message goes through the Gazivo server to Google, whose AI, Gemini, writes the answer. Google may use messages and answers to improve its products, and trained people may read them, so don't send private or sensitive information. The full policy is at https://gazivo.onrender.com/privacy.
+**After you press Send.** your message goes through the Gazivo server to Google, whose AI, Gemini or Gemma, writes the answer. Google may use messages and answers to improve its products, and trained people may read them, so don't send private or sensitive information. The full policy is at https://gazivo.onrender.com/privacy.
 
 **Questions.** Open an issue at https://github.com/gopinathkaruppaiya23-pixel/Gazivo/issues. Issues are public, so don't include private information.

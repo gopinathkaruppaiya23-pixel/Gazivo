@@ -25,12 +25,5 @@ services:
       # Where Render's network puts the visitor's address, so clearing cookies doesn't reset the limits
       - key: IP_HEADER
         value: cf-connecting-ip
-      # Shared by everyone. Google's free tier allows about 500 a day on the Fast model
-      - key: FREE_ANSWERS_PER_DAY
-        value: "450"
       - key: DAILY_BUDGET_USD
         value: "1"
-      - key: FAST_LIMIT
-        value: "20"
-      - key: BEST_LIMIT
-        value: "2"

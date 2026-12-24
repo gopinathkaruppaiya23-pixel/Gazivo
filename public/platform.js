@@ -4,7 +4,7 @@ window.GAZIVO={err:{rate_limited:"You've used today's free answers for this vers
 const shrink=async f=>{const b=await createImageBitmap(f),k=Math.min(1,1568/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.86).split(',')[1]};
 const info=fetch('/api/me').then(r=>r.json()).catch(()=>({}));let agreed=false;try{agreed=localStorage.getItem('gz-ok')=='1'}catch{}
 let list=[],tier='';const pick=document.getElementById('ver');
-const show=()=>{pick.replaceChildren(...list.map(v=>new Option(`${v.name}, ${v.left} left`,v.key,false,v.key==tier)));pick.hidden=list.length<2};
+const show=()=>{pick.replaceChildren(...list.map(v=>new Option(v.left>10?v.name:`${v.name}, ${v.left} left`,v.key,false,v.key==tier)));pick.hidden=list.length<2};
 async function versions(){try{const r=await fetch('/api/versions');if(!r.ok)return;list=await r.json();if(!tier)try{tier=localStorage.getItem('ver')||''}catch{}if(!list.some(v=>v.key==tier))tier=list[0].key;show()}catch{}}
 pick.onchange=()=>{tier=pick.value;try{localStorage.setItem('ver',tier)}catch{}};versions();
 async function sample(messages,{kind,about,deep,voice,webSearch,images=[],signal,onText}){
@@ -42,10 +42,17 @@ const script=()=>window.google?.accounts?Promise.resolve():new Promise((ok,no)=>
 const google_=async(box,err,done)=>{err.textContent='';try{await script();google.accounts.id.initialize({client_id:me.google,nonce:me.nonce,callback:async({credential})=>{const r=await fetch('/api/signin',{...J,body:JSON.stringify({credential})}).catch(()=>null);if(!r?.ok){err.textContent='Sign-in did not work. Please try again.';return}done();load();versions()}});box.replaceChildren();google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',width:280})}catch{err.textContent='Google sign-in could not be loaded. Check your connection or ad blocker.'}};
 $('gin').onclick=()=>{$('gd').showModal();google_($('gbtn'),$('gerr'),()=>$('gd').close())};
 // the welcome page: shown once, before the first question
-const enter=()=>{agreed=true;try{localStorage.setItem('gz-ok','1')}catch{}$('hello').close()};
+const enter=()=>{agreed=true;try{localStorage.setItem('gz-ok','1')}catch{}$('hello').close();if(location.hash=='#get')window.gazivoGet()};
 if(!agreed){$('hello').showModal();$('hello').addEventListener('cancel',e=>e.preventDefault());$('hg').classList.add('off');let asked=false;$('h18').onchange=()=>{const on=$('h18').checked;$('hs').disabled=!on;$('hg').classList.toggle('off',!on);if(on&&!asked){asked=true;info.then(m=>{if(m.google)google_($('hg'),$('herr'),enter)})}};$('hs').onclick=enter;addEventListener('load',()=>{if(window.gazivoEye)$('heye').innerHTML=window.gazivoEye()})}
 $('gdx').onclick=()=>$('gd').close();$('gout').onclick=async()=>{await fetch('/api/signout',{...J,body:'{}'}).catch(()=>{});window.google?.accounts?.id.disableAutoSelect();load();versions()}}
 
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;const b=document.getElementById('inst');b.hidden=false;b.onclick=async()=>{b.hidden=true;ask.prompt()}});
+// Get the app: Chrome and Edge install it in one tap; other browsers get short steps for the device
+const $=i=>document.getElementById(i),inApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;let ask=null;
+const os=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1)?'ios':/Android/.test(navigator.userAgent)?'android':'pc';
+const ready=()=>{$('inst').hidden=$('getb').hidden=inApp();$('gago').hidden=!ask;for(const d of $('ga').querySelectorAll('[data-os]'))d.hidden=!!ask||d.dataset.os!=os};
+const install=async()=>{const a=ask;ask=null;ready();a.prompt();const c=await a.userChoice.catch(()=>null);if(c?.outcome=='accepted'){$('ga').close();$('inst').hidden=$('getb').hidden=true}};
+window.gazivoGet=()=>{if(inApp())return;history.replaceState(null,'',location.pathname);ready();if(!$('ga').open)$('ga').showModal()};
+$('inst').onclick=$('getb').onclick=()=>ask?install():window.gazivoGet();$('gago').onclick=()=>ask&&install();$('gax').onclick=()=>$('ga').close();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;ready()});addEventListener('appinstalled',()=>{ask=null;$('inst').hidden=$('getb').hidden=true});ready();if(agreed&&location.hash=='#get')window.gazivoGet();
 }

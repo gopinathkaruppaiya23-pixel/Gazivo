@@ -29,7 +29,7 @@ Paste these into Play Console. Check each answer yourself first: you are the one
     Chats are kept on your device. No sign-up is needed. For people aged 18 and over.
 
     GOOD TO KNOW
-    Answers are written by Gemini, an AI made by Google. Gazivo is a separate, independent app. AI answers can be wrong, so check anything important, especially about health, law or money. You can report any answer inside the app.
+    Answers are written by Gemini or Gemma, AI made by Google. Gazivo is a separate, independent app. AI answers can be wrong, so check anything important, especially about health, law or money. You can report any answer inside the app.
 
 **Images**, in this folder: `icon-512.png` (icon), `feature-graphic.png`, and `phone-1.png` to `phone-4.png` (phone screenshots). After launch, consider adding a screenshot of a real answer.
 
@@ -88,7 +88,7 @@ Voice typing is handled by the phone or browser; our server never gets the audio
     The extension has no standing access to your websites, tabs or history. It reads the text you select, or the page you are on, only at the moment you ask.
 
     GOOD TO KNOW
-    No account needed. Answers are written by Gemini, an AI made by Google, and can be wrong. Gazivo is an independent app and isn't made by Google.
+    No account needed. Answers are written by Gemini or Gemma, AI made by Google, and can be wrong. Gazivo is an independent app and isn't made by Google.
 
 **Category**: Productivity > Tools. **Language**: English
 

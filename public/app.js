@@ -189,7 +189,7 @@ $('tkeye').onclick=async()=>{if(!voice||busy)return;const v=voice;
 const hush=()=>{voice=null;after=null;try{if(hear)mic.stop();tts?.stop()}catch{}};$('tkx').onclick=()=>T.close();T.addEventListener('close',hush);
 
 // ---------- what's new ----------
-const NEWS={id:'2026-12-24-name',list:[['A new name','Sapiora is now Gazivo. Everything else stays the same, and your chats are safe.'],['Maths and science','Clear formulas, graphs you can see, and a real calculator behind the answers.'],['Research','Searches several sources, links each claim and says how sure it is.'],['Work','Emails, meeting notes, Excel formulas, reports and slides.'],['Quizzes, posters and charts','Ask for any of them and use them right in the chat.']]};
+const NEWS={id:'2026-12-25-app',list:[['Get the app','Tap Get the app on the first screen. Gazivo gets its own icon and window on your phone or computer.'],['Room to chat','Many more messages a day for each person.'],['Sign in with Google','Optional. It gives you twice as many messages a day.'],['Chrome extension','Select text on any page and it opens straight in Gazivo.'],['Updates','You always get the newest version when you open Gazivo.']]};
 const mark=()=>{$('news').hidden=true;$('dot').hidden=true;try{localStorage.setItem('sg-news',NEWS.id)}catch{}};
 function news(){let seen=null,old=false;try{seen=localStorage.getItem('sg-news');old=!!localStorage.getItem('sg')}catch{return}if(seen===NEWS.id)return;if(!seen&&!old&&!chats.length){mark();return}$('news').hidden=$('dot').hidden=false}
 $('nl').replaceChildren(...NEWS.list.flatMap(([a,b])=>[el('h3',a),el('p',b)]));
