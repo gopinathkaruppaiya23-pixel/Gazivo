@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Sapiora: Ask AI about any text",
   "short_name": "Sapiora",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Ask Sapiora about any text, email or page: explain it, summarise it, fix it, translate it or write a reply.",
   "minimum_chrome_version": "111",
   "permissions": ["contextMenus", "activeTab", "scripting"],

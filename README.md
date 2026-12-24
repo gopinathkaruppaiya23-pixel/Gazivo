@@ -1,7 +1,5 @@
 # Sapiora
 
-Founder and CEO: **Narendran**
-
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/gopinathkaruppaiya23-pixel/sapiora)
 
 A website, an installable web app and an Android app, all running from one small server. Answers come from Claude through the Anthropic API.
@@ -19,7 +17,7 @@ A website, an installable web app and an Android app, all running from one small
 `docs/` is a website whose buttons open Sapiora inside Claude. It is live at https://gopinathkaruppaiya23-pixel.github.io/sapiora/ from the `gh-pages` branch. After changing `docs/`, publish it with `git subtree push --prefix docs origin gh-pages`, or copy the files to that branch.
 
 ## 1. Run it on your computer
-Needs Node.js 20 or later.
+Needs Node.js 22.13 or later.
 
     npm install
     npm test                     # free: uses a pretend Claude

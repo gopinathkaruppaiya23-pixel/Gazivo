@@ -7,7 +7,7 @@ services:
     region: singapore
     healthCheckPath: /healthz
     envVars:
-      # Render asks you for the key and the contact email. OWNER_NAME is shown as founder and CEO.
+      # Render asks you for the key and the contact email. OWNER_NAME is shown in the privacy policy.
       # Later, you can add GOOGLE_CLIENT_ID (sign-in) and GOOGLE_SITE_VERIFICATION (search) under Environment.
       - key: ANTHROPIC_API_KEY
         sync: false

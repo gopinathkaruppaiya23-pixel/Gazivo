@@ -16,14 +16,36 @@ any:{h:'What do you want to know?',al:'About you',ph:'Such as: I live in Chennai
  eg:['Explain something in simple words','Help me write a message','Plan my week','Make a birthday poster','Quiz me on world facts']},
 job:{h:'What are you preparing for?',al:'About you',ph:'Such as: final year B.Com, want an accounts job, weak in spoken English',
  eg:['Practise a job interview with me','Improve my resume','Help me practise spoken English','Quiz me on a topic','Write a job application email']},
+work:{h:'What’s on your desk today?',al:'About your work',ph:'Such as: HR executive in an IT company, I use Excel, I write to managers often',
+ eg:['Write a work email','Turn my notes into meeting minutes','Give me an Excel formula','Summarise a report or PDF','Prepare my presentation']},
 biz:{h:'What does your business need today?',al:'About your business',ph:'Such as: Sri Sai Tailoring, Velachery, blouse stitching from ₹500, ready in 4 days, closed on Sunday',
  eg:['Reply to a customer message','Write an offer for my customers','Reply to a bad review','Work out my selling price and profit','Make an offer poster for my shop','Show my sales as a chart']},
+sci:{h:'What shall we solve?',al:'About your studies',ph:'Such as: Class 12 physics and maths, preparing for engineering entrance',
+ eg:['Solve a maths problem step by step','Explain a physics idea','Balance a chemical equation','Draw the graph of a function','Quiz me on science']},
+res:{h:'What shall we look into?',al:'About your research',ph:'Such as: PhD student in public health, I need recent papers',
+ eg:['Research a topic and cite sources','Compare what experts say','Find recent papers on a topic','Check whether a claim is true']},
 code:{h:'What shall we build?',al:'About your project',ph:'Such as: beginner in Python, building a site for my cousin’s shop',
  eg:['Make a simple web page I can run here','Find the bug in my code','Explain this code to me','Teach me Python from zero']}};
-const about={any:'',job:'',biz:'',code:''};
+const about={any:'',job:'',work:'',biz:'',sci:'',res:'',code:''};
 let who='any',chats=[],cur=null,web=false,deep=false,busy=null,files=[],hear=false,touched=false;
 const edited=new Set; // About boxes changed since opening: saved text must not replace these, nor be wiped by the others
-let sample,db,root,uid,mic,tts,dl,canPics=0,saving=Promise.resolve();
+let canWeb=false,sample,db,root,uid,mic,tts,dl,canPics=0,saving=Promise.resolve();
+
+// ---------- formulas, exact calculation and graphs ----------
+const NPM='https://cdn.jsdelivr.net/npm/';let texLib;const waiting=new Set;
+const drawTex=e=>{try{katex.render(e.dataset.tex,e,{displayMode:e.dataset.big=='1',throwOnError:true,trust:false,strict:'ignore',maxExpand:300,maxSize:20})}catch{e.textContent=e.dataset.tex}};
+function tex(src,big){const e=el(big?'div':'span',src,big?'tx big':'tx');e.dataset.tex=src;e.dataset.big=big?1:0;if(window.katex)drawTex(e);else{waiting.add(e);texLib??=new Promise((ok,no)=>{const l=el('link');Object.assign(l,{rel:'stylesheet',href:NPM+'katex@0.19.1/dist/katex.min.css',integrity:'sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG',crossOrigin:'anonymous'});document.head.append(l);script(NPM+'katex@0.19.1/dist/katex.min.js','sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE').then(ok,no)}).then(()=>{waiting.forEach(drawTex);waiting.clear()},()=>{texLib=null})}return e}
+// Calculations run in a worker, away from the page, and are stopped after 5 seconds.
+const WORK=`importScripts('${NPM}mathjs@15.3.0/lib/browser/math.js');const M=self.math,ev=M.evaluate,cp=M.compile,no=()=>{throw new Error('That function is not available')};M.import({import:no,createUnit:no,reviver:no,evaluate:no,parse:no,simplify:no,derivative:no,resolve:no},{override:true});
+onmessage=({data:d})=>{try{if(d.expr!==undefined)postMessage({ok:M.format(ev(d.expr),{precision:14}).slice(0,4000)});else postMessage({ok:d.functions.map(f=>{const c=cp(f),o=[];for(let i=0;i<=400;i++){const x=d.from+(d.to-d.from)*i/400;let y=null;try{y=Number(c.evaluate({x}));if(!Number.isFinite(y))y=null}catch(e){if(i==400&&o.every(v=>v===null))throw e}o.push(y)}return o})})}catch(e){postMessage({bad:String(e.message||e).slice(0,300)})}}`;
+let workURL;const compute=job=>new Promise((ok,no)=>{let w;try{w=new Worker(workURL??=URL.createObjectURL(new Blob([WORK],{type:'text/javascript'})))}catch{return no(new Error('The calculator is not available here. Work it out step by step and check it.'))}const end=f=>{clearTimeout(t);w.terminate();f()},t=setTimeout(()=>end(()=>no(new Error('That took too long. Try a simpler calculation.'))),15000);w.onmessage=({data:d})=>end(()=>d.ok!==undefined?ok(d.ok):no(new Error(d.bad)));w.onerror=()=>end(()=>no(new Error('The calculator is not available here. Work it out step by step and check it.')));w.postMessage(job)});
+const CALC={name:'calculate',description:'Works out a mathjs expression exactly and returns the result. Handles arithmetic, percentages, fractions, powers, roots, logarithms, trigonometry in radians (or like sin(30 deg)), statistics (mean, std, median), matrices (det, inv, [[1,2],[3,4]]), complex numbers and units (5 km/h to m/s). Separate several steps with semicolons or new lines.',inputSchema:{type:'object',properties:{expression:{type:'string',description:'For example: 1500*0.9*3 or std([4,8,15,16]) or inv([[2,1],[1,3]])'}},required:['expression']},execute:async i=>compute({expr:String(i.expression||'').slice(0,2000)})};
+function plot(raw){const q=JSON.parse(raw),F=q.functions?.map(String),a=Number(q.from??-10),b=Number(q.to??10);if(!F?.length||F.length>4||F.some(f=>!f||f.length>200)||!(b>a)||b-a>1e6)throw 0;const w=el('div',null,'wg'),d=el('div','Drawing the graph…','note');w.append(el('b',q.title||'Graph'),d);
+ compute({functions:F,from:a,to:b}).then(Y=>{const all=Y.flat().filter(v=>v!==null).sort((x,y)=>x-y);if(!all.length)throw 0;let lo=all[Math.floor(all.length*.02)],hi=all[Math.ceil(all.length*.98)-1];if(hi-lo<1e-9){lo-=1;hi+=1}const pad=(hi-lo)*.08;lo-=pad;hi+=pad;const X=i=>50+i*530/400,Q=v=>12+(hi-v)/(hi-lo)*266,C=['var(--iris)','currentColor','#0a84d0','#c2570c'];
+  const step=s=>{const p=10**Math.floor(Math.log10(s/5)),r=s/5/p;return p*(r>5?10:r>2?5:r>1?2:1)},ticks=(s,e)=>{const k=step(e-s),o=[];for(let t=Math.ceil(s/k)*k;t<=e+k*1e-6;t+=k)o.push(Math.abs(t)<k*1e-6?0:+t.toPrecision(10));return o},px=v=>50+(v-a)/(b-a)*530,line=(x1,y1,x2,y2,o)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="currentColor" stroke-opacity="${o}"/>`,tx=ticks(a,b),ty=ticks(lo,hi);
+  let s=tx.map(v=>line(px(v),12,px(v),278,v?.13:.7)).join('')+ty.map(v=>line(50,Q(v),580,Q(v),v?.13:.7)).join('');s+=tx.map(v=>`<text x="${px(v)}" y="296" text-anchor="middle">${num(v)}</text>`).join('')+ty.map(v=>`<text x="44" y="${Q(v)+4}" text-anchor="end">${num(v)}</text>`).join('');
+  s+=`<clipPath id="gp${++eyes}"><path d="M50 12H580V278H50Z"/></clipPath><g clip-path="url(#gp${eyes})">`+Y.map((L,k)=>{let p='',up=true;L.forEach((v,i)=>{if(v===null||(i&&L[i-1]!==null&&Math.abs(v-L[i-1])>(hi-lo)*3)){up=true;if(v===null)return}p+=(up?'M':'L')+X(i).toFixed(1)+' '+Math.max(-2e3,Math.min(2e3,Q(v))).toFixed(1);up=false});return`<path d="${p}" fill="none" stroke="${C[k]}" stroke-width="3.5" stroke-linejoin="round"/>`}).join('')+'</g>';
+  d.className='';d.innerHTML=`<svg class="ln gr" viewBox="0 0 600 304" role="img" fill="currentColor" font-size="13">${s}</svg>`;d.firstChild.setAttribute('aria-label','Graph of '+F.join(' and '));const l=el('div',null,'lb2');F.forEach((f,i)=>{const z=el('span','y = '+f);z.style.setProperty('--c',C[i]);l.append(z)});d.append(l)}).catch(()=>{d.textContent='The graph could not be drawn: '+F.join(', ')});return w}
 
 // ---------- playable quizzes, charts and pictures ----------
 const played=new Map,num=v=>new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(v);
@@ -39,11 +61,11 @@ function chart(raw){const c=JSON.parse(raw),V=c.values?.map(Number),N=c.labels?.
 function picture(raw){const x=new DOMParser().parseFromString(raw.includes('xmlns=')?raw:raw.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'),'image/svg+xml'),s=x.documentElement;if(s.localName!='svg'||x.querySelector('parsererror,script,foreignObject'))throw 0;const vb=(s.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number),W=vb[2]||1080,H=vb[3]||1080,k=1400/Math.max(W,H);s.setAttribute('width',Math.round(W*k));s.setAttribute('height',Math.round(H*k));
  const g=el('img',null,'pic'),w=el('div'),a=el('div',null,'act');g.alt=x.querySelector('title')?.textContent||'Picture made by Sapiora';g.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(s));w.append(g);
  if(dl)a.append(btn('Save picture',async b=>{try{const c=el('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);c.getContext('2d').drawImage(g,0,0,c.width,c.height);const data=await new Promise((ok,no)=>c.toBlob(z=>z?ok(z):no(),'image/png'));await dl.save({filename:'sapiora-picture.png',data});flash(b,'Saved')}catch(e){if(e?.code!='declined')flash(b,'Not available')}}));else a.append(el('span','To save it, right-click the picture, or press and hold it on a phone.','note'));w.append(a);return w}
-const MAKE={quiz,chart,svg:picture},DOING={quiz:'Making your quiz…',chart:'Drawing the chart…',svg:'Drawing your picture…'};
+const MAKE={quiz,chart,plot,svg:picture},DOING={plot:'Drawing the graph…',quiz:'Making your quiz…',chart:'Drawing the chart…',svg:'Drawing your picture…'};
 function widget(lang,text,done){const k=lang.toLowerCase();if(!Object.hasOwn(MAKE,k))return codeBox(lang,text,done);if(!done)return el('p',DOING[k],'note');try{return MAKE[k](text.trim())}catch{return codeBox(lang,text,done)}}
 
 // ---------- drawing answers safely: text nodes only, never HTML ----------
-function inline(p,s){for(const x of s.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/)){const l=x.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);if(l)p.append(link(l[2],l[1]));else if(/^\*\*[^*]+\*\*$/.test(x))p.append(el('b',x.slice(2,-2)));else if(/^`[^`]+`$/.test(x))p.append(el('code',x.slice(1,-1)));else p.append(x)}return p}
+function inline(p,s){for(const x of s.split(/(\\\(.+?\\\)|\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/)){const l=x.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);if(/^\\\(.+\\\)$/.test(x))p.append(tex(x.slice(2,-2).trim(),false));else if(l)p.append(link(l[2],l[1]));else if(/^\*\*[^*]+\*\*$/.test(x))p.append(inline(el('b'),x.slice(2,-2)));else if(/^`[^`]+`$/.test(x))p.append(el('code',x.slice(1,-1)));else p.append(x)}return p}
 const link=(u,t)=>{const a=el('a',t);a.href=u;a.target='_blank';a.rel='noopener noreferrer';return a};
 async function clip(b,s){try{await navigator.clipboard.writeText(s);flash(b,'Copied')}catch{flash(b,'Copy failed')}}
 function codeBox(lang,text,done){const d=el('div',null,'code'),h=el('div');h.append(el('span',lang||'text'));if(done){h.append(btn('Copy',b=>clip(b,text)));if(/^html?$/i.test(lang))h.append(btn('Run',()=>play(text)))}d.append(h,el('pre',text));return d}
@@ -52,6 +74,7 @@ const cells=l=>l.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim());
 function md(box,t,done=true){const o=[],L=t.split('\n');let list=null;for(let i=0;i<L.length;i++){const l=L[i],f=l.match(/^\s*```\s*([\w+#.-]*)/);
  if(f){const c=[];while(++i<L.length&&!/^\s*```\s*$/.test(L[i]))c.push(L[i]);o.push(widget(f[1],c.join('\n'),done||i<L.length));list=null;continue}
  if(l.includes('|')&&/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(L[i+1]||'')&&L[i+1].includes('|')){const T=el('table'),H=el('thead'),B=el('tbody'),r=el('tr');cells(l).forEach(x=>r.append(inline(el('th'),x)));H.append(r);i+=2;for(;i<L.length&&L[i].includes('|');i++){const q=el('tr');cells(L[i]).forEach(x=>q.append(inline(el('td'),x)));B.append(q)}i--;T.append(H,B);const w=el('div',null,'tb');w.append(T);o.push(w);list=null;continue}
+ const D=l.match(/^\s*(\\\[|\$\$)(.*)$/);if(D){const z=D[1]=='$$'?'$$':'\\]';let t=D[2],j=i;while(!t.includes(z)&&++j<L.length)t+='\n'+L[j];if(t.includes(z)){const k=t.indexOf(z);o.push(tex(t.slice(0,k).trim(),true));const rest=t.slice(k+2).trim();if(rest)o.push(inline(el('p'),rest));i=j;list=null;continue}if(!done){o.push(el('p','…','note'));break}}
  const h=l.match(/^#{1,6}\s+(.*)/),b=l.match(/^\s*[-*•]\s+(.*)/),n=l.match(/^\s*(\d+)[.)]\s+(.*)/),q=l.match(/^>\s?(.*)/);
  if(h){o.push(inline(el('h3'),h[1]));list=null}
  else if(b||n){const k=b?'UL':'OL';if(list?.tagName!=k){list=el(k);if(n)list.start=+n[1];o.push(list)}list.append(inline(el('li'),b?b[1]:n[2]))}
@@ -60,7 +83,7 @@ function md(box,t,done=true){const o=[],L=t.split('\n');let list=null;for(let i=
  else if(l.trim()){o.push(inline(el('p'),l));list=null}}box.replaceChildren(...o)}
 // the last ">>> a | b" line holds suggested next questions
 const cutNext=(t,live)=>{const m=t.match(/(?:^|\n)>>>[ \t]*([^\n]*)\s*$/);if(m)return{text:t.slice(0,m.index).trimEnd(),next:live?[]:m[1].split('|').map(x=>x.trim()).filter(x=>x&&x.length<140).slice(0,3)};return{text:live?t.replace(/\n>{1,2}$/,''):t,next:[]}};
-const plain=t=>t.replace(/```[\s\S]*?(```|$)/g,'\n(The rest is on screen.)\n').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/[*`#>|]/g,' ').replace(/^\s*-+\s*/gm,'');
+const plain=t=>t.replace(/\\\[[\s\S]*?\\\]/g,'\n(The formula is on screen.)\n').replace(/\\[()]/g,' ').replace(/```[\s\S]*?(```|$)/g,'\n(The rest is on screen.)\n').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/[*`#>|]/g,' ').replace(/^\s*-+\s*/gm,'');
 
 const aloud=t=>plain(t).split(/\n+/).map(x=>x.trim()).filter(Boolean).flatMap(x=>x.match(/[\s\S]{1,1800}(?=\s|$)|[\s\S]{1,1800}/g)).map(text=>({text:text.trim()}));
 
@@ -101,12 +124,12 @@ const menu=o=>{$('side').classList.toggle('open',o);$('shut').hidden=!o};
 const bytes=s=>new TextEncoder().encode(s).length;
 const full=t=>t.content+(t.photos?`\n[${t.photos} photo(s) were attached to this message.]`:'')+(t.docs||[]).map(f=>`\n\n<file name="${f.name.replace(/[<>"\n]/g,' ')}">\n${f.text}\n</file>`).join('');
 let after=null; // called once with the finished answer
-async function ask(spoken=false){const c=cur,ctl=busy=new AbortController,q=c.turns.at(-1),im=q.files||[];$('go').textContent='Stop';draw();
- const box=el('div',null,'a think'),st=el('p','','note'),b=el('div'),t0=Date.now(),label=web&&!im.length?'Searching and thinking':deep?'Thinking deeply':'Thinking',tick=()=>st.textContent=`${label}… ${Math.round((Date.now()-t0)/1000)} s`;tick();const clock=setInterval(tick,1000);box.innerHTML=eye();box.append(b,st);$('talk').append(box);$('log').scrollTop=1e9;
+async function ask(spoken=false){const c=cur,R=c.mode=='res',W=web||(R&&canWeb),Z=deep||R,ctl=busy=new AbortController,q=c.turns.at(-1),im=q.files||[];$('go').textContent='Stop';draw();
+ const box=el('div',null,'a think'),st=el('p','','note'),b=el('div'),t0=Date.now(),label=W&&!im.length?(R?'Researching':'Searching and thinking'):Z?'Thinking deeply':'Thinking',tick=()=>st.textContent=`${label}… ${Math.round((Date.now()-t0)/1000)} s`;tick();const clock=setInterval(tick,1000);box.innerHTML=eye();box.append(b,st);$('talk').append(box);$('log').scrollTop=1e9;
  let h=c.turns.map(t=>({role:t.role,content:full(t)})).slice(-40),size=h.reduce((n,t)=>n+bytes(t.content),0);while(h.length>1&&size>200000)size-=bytes(h.shift().content);
  const t={role:'assistant',content:''};
  try{if(!sample)throw{code:'none'};if(navigator.onLine===false)throw{code:'offline'};
-  const r=await sample(h,{kind:c.mode,about:about[c.mode]||'',deep,voice:spoken,signal:ctl.signal,...(im.length?{images:im}:web?{webSearch:true}:{}),onText:({text})=>{clearInterval(clock);st.textContent='';box.classList.remove('think');const s=$('log'),end=s.scrollHeight-s.scrollTop-s.clientHeight<90;md(b,cutNext(text,true).text,false);if(end)s.scrollTop=1e9}});
+  const r=await sample(h,{kind:c.mode,about:about[c.mode]||'',deep:Z,voice:spoken,signal:ctl.signal,...(im.length?{images:im}:W?{webSearch:true}:{}),onText:({text})=>{clearInterval(clock);st.textContent='';box.classList.remove('think');const s=$('log'),end=s.scrollHeight-s.scrollTop-s.clientHeight<90;md(b,cutNext(text,true).text,false);if(end)s.scrollTop=1e9}});
   const p=cutNext(r.text);t.content=p.text||r.text;if(p.next.length&&!r.truncated)t.next=p.next;if(r.truncated)t.note='This answer was cut short. Ask Sapiora to continue.';if(r.sources?.length)t.sources=r.sources.slice(0,10).map(x=>({url:String(x.url),title:String(x.title||x.url)}))}
  catch(e){t.content=cutNext(e.text||'').text;t.note=e.code=='offline'?'You seem to be offline. Check your connection and try again.':ERR[e.code]||'Something went wrong. Nothing is lost: press Try again.'}
  clearInterval(clock);if(t.content){c.turns.push(t);c.at=Date.now();store(c)}if(busy===ctl){busy=null;$('go').textContent='Send'}
@@ -138,12 +161,13 @@ for(const k of['dragover','dragleave','drop'])main.addEventListener(k,e=>{if(![.
 $('mic').onclick=()=>{if(hear){mic.stop();return}mic.start().catch(e=>{if(e?.code=='not_granted')$('mic').hidden=true;$('tip').textContent='Voice typing did not start. You can keep typing.'})};
 
 // ---------- controls ----------
+function hint(){$('tip').textContent=(cur?.mode||who)=='res'?(canWeb?'Research searches several sources, so it takes longer.':'Web search is not available here, so research uses what Sapiora already knows.'):TIP}
 function face(){const m=MODE[who];if(!cur)document.documentElement.dataset.kind=who;for(const b of $('who').children)b.setAttribute('aria-pressed',b.dataset.w==who);$('h').textContent=m.h;$('al').textContent=m.al;$('about').placeholder=m.ph;if($('about').value!==about[who])$('about').value=about[who];$('eg').replaceChildren(...m.eg.map(x=>btn(x,()=>push(x))))}
 const flag=(id,on)=>$(id).setAttribute('aria-pressed',on),keep=()=>{try{localStorage.setItem('sg',JSON.stringify({web,deep}))}catch{}};
 try{const p=JSON.parse(localStorage.getItem('sg'));web=!!p?.web;deep=!!p?.deep}catch{}flag('web',web);flag('deep',deep);
 $('web').onclick=()=>{web=!web;flag('web',web);keep();$('tip').textContent=web?'Search is on: answers use the web and show sources. It takes longer.':TIP};
 $('deep').onclick=()=>{deep=!deep;flag('deep',deep);keep();$('tip').textContent=deep?'Think is on: better for hard questions. It takes longer.':TIP};
-$('who').onclick=e=>{const b=e.target.closest('button');if(b){who=b.dataset.w;touched=true;face();profile()}};
+$('who').onclick=e=>{const b=e.target.closest('button');if(b){who=b.dataset.w;touched=true;face();profile();hint()}};
 $('about').addEventListener('input',()=>{about[who]=$('about').value;edited.add(who);touched=true});$('about').addEventListener('change',profile);
 $('f').addEventListener('submit',e=>{e.preventDefault();send()});$('msg').addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(hover:hover)').matches){e.preventDefault();if(!busy)send()}});
 $('add').onclick=()=>{if(busy)busy.abort();cur=null;menu(false);face();draw();$('msg').focus()};$('menu').onclick=()=>menu(true);$('shut').onclick=()=>menu(false);$('find').addEventListener('input',side);
@@ -163,6 +187,13 @@ $('tkeye').onclick=async()=>{if(!voice||busy)return;const v=voice;
  v.on=false;mood('think');say('Thinking…');try{await mic.stop()}catch{}if(voice!==v)return;const m=v.heard.trim();if(!m){mood();say('I did not hear anything. Tap the eye to try again.');return}
  after=async t=>{after=null;if(voice!==v)return;mood();if(!t.content){say(t.note||'Something went wrong. Tap to try again.');return}say('Tap the eye to talk',plain(t.content));try{await tts.speak(aloud(t.content))}catch{}};push(m,{},true)};
 const hush=()=>{voice=null;after=null;try{if(hear)mic.stop();tts?.stop()}catch{}};$('tkx').onclick=()=>T.close();T.addEventListener('close',hush);
+
+// ---------- what's new ----------
+const NEWS={id:'2026-12-24',list:[['Maths and science','Clear formulas, graphs you can see, and a real calculator behind the answers.'],['Research','Searches several sources, links each claim and says how sure it is.'],['Work','Emails, meeting notes, Excel formulas, reports and slides.'],['Quizzes, posters and charts','Ask for any of them and use them right in the chat.']]};
+const mark=()=>{$('news').hidden=true;$('dot').hidden=true;try{localStorage.setItem('sg-news',NEWS.id)}catch{}};
+function news(){let seen=null,old=false;try{seen=localStorage.getItem('sg-news');old=!!localStorage.getItem('sg')}catch{return}if(seen===NEWS.id)return;if(!seen&&!old&&!chats.length){mark();return}$('news').hidden=$('dot').hidden=false}
+$('nl').replaceChildren(...NEWS.list.flatMap(([a,b])=>[el('h3',a),el('p',b)]));
+const openNews=()=>{menu(false);$('nw').showModal();mark()};$('newsb').onclick=$('see').onclick=openNews;$('newsx').onclick=mark;$('nwx').onclick=()=>$('nw').close();
 
 // ---------- telling friends ----------
 {const L=location.origin,T=`Try Sapiora, an AI assistant that works in any language, including Tamil and Tanglish. Ask it one real question and tell me what you think:\n${L}`;$('wa').href='https://wa.me/?text='+encodeURIComponent(T);$('cl').onclick=e=>clip(e.currentTarget,L)}
@@ -187,12 +218,12 @@ function start(d){d=d||{};if(d.msg&&!$('msg').value)$('msg').value=d.msg;if(d.cu
 if(hot?.ready)hot.ready(start);else start(hot?.data);
 fromLink();
 const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
-use('sample').then(async s=>{sample=s;const l=await s?.limits?.().catch(()=>null);$('web').hidden=!l?.webSearch;if(!l?.webSearch)web=false;canPics=Math.min(4,l?.images?.maxCount||0);$('file').accept=(canPics?'image/jpeg,image/png,image/webp,image/gif,':'')+'.pdf,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.java,.c,.cpp,.sql,.xml,.yml,.log'});
+use('sample').then(async s=>{sample=s;const l=await s?.limits?.().catch(()=>null);canWeb=!!l?.webSearch;$('web').hidden=!canWeb;if(!l?.webSearch)web=false;canPics=Math.min(4,l?.images?.maxCount||0);$('file').accept=(canPics?'image/jpeg,image/png,image/webp,image/gif,':'')+'.pdf,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.java,.c,.cpp,.sql,.xml,.yml,.log'});
 use('tts').then(t=>{tts=t;talkReady();if(t&&cur&&!busy)draw()});use('downloads').then(d=>{dl=d;$('exp').hidden=!d||!cur});
 use('dictation').then(d=>{mic=d;talkReady();if(!d)return;$('mic').hidden=false;d.onFinal(({text})=>{if(voice){voice.heard+=' '+text;$('tkh').textContent=voice.heard;return}const m=$('msg');m.value=(m.value.trimEnd()+' '+text.trim()).trimStart();$('tip').textContent='Listening…';grow()});d.onPartial(({text})=>{if(voice)$('tkh').textContent=voice.heard+' '+(text||'');else $('tip').textContent=text||'Listening…'});d.onState(({state})=>{hear=state=='listening';$('mic').textContent=hear?'Stop mic':'Speak';flag('mic',hear);$('tip').textContent=hear?'Listening…':TIP})});
 (async()=>{$('save').textContent='Loading saved chats…';const T=setTimeout(()=>$('save').textContent='Saved chats are taking a while. You can start a new one.',10000);
  try{const[d,u]=await Promise.all([use('db'),use('user')]);uid=d&&u&&await u.id();if(!uid)throw 0;const r='data/users/'+uid,s=await d.collection(r).get();db=d;root=r;
   const pf=s.docs.find(x=>x.id=='profile')?.data();if(pf){for(const k in about)if(!edited.has(k))about[k]=String(pf[k]||'');if(!cur&&!touched&&pf.who in MODE)who=pf.who;face()}profile();
-  const early=chats.slice();for(const x of s.docs){const v=x.data();if(v&&Array.isArray(v.turns)&&!chats.some(c=>c.id==x.id))chats.push({id:x.id,title:String(v.title||'Chat'),at:+v.at||0,pin:!!v.pin,mode:v.mode in MODE?v.mode:'any',turns:v.turns.map(t=>({...t}))})}early.forEach(store);$('save').textContent='Chats are saved on this device.';side()}
+  const early=chats.slice();for(const x of s.docs){const v=x.data();if(v&&Array.isArray(v.turns)&&!chats.some(c=>c.id==x.id))chats.push({id:x.id,title:String(v.title||'Chat'),at:+v.at||0,pin:!!v.pin,mode:v.mode in MODE?v.mode:'any',turns:v.turns.map(t=>({...t}))})}early.forEach(store);news();$('save').textContent='Chats are saved on this device.';side()}
  catch{$('save').textContent='Chats cannot be saved in this browser. Use Copy to keep an answer.'}clearTimeout(T)})()
 }

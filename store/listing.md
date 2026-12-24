@@ -89,7 +89,7 @@ Voice typing is handled by the phone or browser; our server never gets the audio
     The extension has no standing access to your websites, tabs or history. It reads the text you select, or the page you are on, only at the moment you ask.
 
     GOOD TO KNOW
-    Sapiora was founded by Narendran, its CEO. You need a Claude account. Answers are written by Claude, an AI made by Anthropic, and can be wrong. Sapiora is an independent app and isn't made by Anthropic or Google.
+    You need a Claude account. Answers are written by Claude, an AI made by Anthropic, and can be wrong. Sapiora is an independent app and isn't made by Anthropic or Google.
 
 **Category**: Productivity > Tools. **Language**: English
 
