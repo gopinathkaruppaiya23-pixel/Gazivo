@@ -30,7 +30,7 @@ Open http://localhost:3000
 Feedback and today's spending are kept in `DATA_DIR`. Without a permanent disk they are lost when the host restarts, and the daily budget starts again.
 
 ## 3. Let Google find it
-Use your own domain, set `SITE_URL`, then add the site in Google Search Console and submit `/sitemap.xml`. It can take days or weeks to appear, and nobody can guarantee a position.
+Use your own domain, set `SITE_URL`, then add the site in Google Search Console (HTML tag method). Put the code in `GOOGLE_SITE_VERIFICATION`, verify, and submit `/sitemap.xml`. It can take days or weeks to appear, and nobody can guarantee a position.
 
 ## 4. Read feedback
 
@@ -44,6 +44,9 @@ Do this after step 2, because the app opens your website.
    `keytool -genkeypair -keystore sapiora.jks -alias sapiora -keyalg RSA -keysize 2048 -validity 10000`
 3. Set `KEYSTORE_FILE` and `KEYSTORE_PASSWORD`, then run `gradle bundleRelease` in `android/` (Gradle 8.13 or later 8.x, Java 17, Android SDK 36).
 4. Set `ANDROID_SHA256` on the server to the app signing fingerprint shown in Play Console, so the app opens full screen without a browser bar.
+
+## 6. Google Play listing
+Everything to paste or upload is in `store/`.
 
 ## Costs
 People choose a version at the top of the app. Prices per million tokens (input / output), December 2026:

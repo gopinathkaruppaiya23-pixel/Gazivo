@@ -7,7 +7,7 @@ services:
     region: singapore
     healthCheckPath: /healthz
     envVars:
-      # Render asks you for these three
+      # Render asks you for these. OWNER_NAME is shown as founder and CEO
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: OWNER_NAME
@@ -19,6 +19,9 @@ services:
         generateValue: true
       - key: COOKIE_SECRET
         generateValue: true
+      # Optional: the code Google Search Console gives you (HTML tag method, only the content part)
+      - key: GOOGLE_SITE_VERIFICATION
+        sync: false
       - key: DAILY_BUDGET_USD
         value: "1"
       - key: FAST_LIMIT
