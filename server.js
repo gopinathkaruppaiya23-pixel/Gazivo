@@ -38,7 +38,9 @@ function network(req){if(env.IP_HEADER){const v=String(req.headers[env.IP_HEADER
 
 // ---------- Sign in with Google (optional) ----------
 // Only a keyed hash of the Google account number is kept, in the visitor's own cookie. No name, email or password is stored.
-const GID=(env.GOOGLE_CLIENT_ID||'').trim(),MORE=num('SIGNED_IN_MULTIPLIER',2),GOOGLE=GID&&createRemoteJWKSet(new URL(env.GOOGLE_KEYS_URL||'https://www.googleapis.com/oauth2/v3/certs'));
+// Google sign-in for the main site. A client ID is public, and Google only accepts it from that address. Copies of this app set GOOGLE_CLIENT_ID.
+const OURS={'https://gazivo.onrender.com':'536819570248-b24ghvj19vbnjj6j1pqpul07gus52p1b.apps.googleusercontent.com'};
+const GID=(env.GOOGLE_CLIENT_ID??OURS[(env.RENDER_EXTERNAL_URL||'').replace(/\/+$/,'')]??'').trim(),MORE=num('SIGNED_IN_MULTIPLIER',2),GOOGLE=GID&&createRemoteJWKSet(new URL(env.GOOGLE_KEYS_URL||'https://www.googleapis.com/oauth2/v3/certs'));
 function account(req){const m=GID&&/(?:^|; )acc=(G[\w-]{19})\.([\w-]{32})/.exec(req.headers.cookie||'');return m&&crypto.timingSafeEqual(Buffer.from(mac('acc'+m[1])),Buffer.from(m[2]))?m[1]:null}
 const person=(req,res)=>account(req)||device(req,res),allowed=(req,t)=>Math.floor(t.limit*(account(req)?MORE:1));
 const setAcc=(req,res,v,age)=>res.appendHeader('set-cookie',`acc=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${https(req)?'; Secure':''}`);
@@ -114,7 +116,7 @@ const APP=fs.readFileSync(path.join(here,'public/index.html'),'utf8');FILES.dele
 const HOME=fs.readFileSync(path.join(here,'public/home.html'),'utf8');
 const ld=u=>JSON.stringify({'@context':'https://schema.org','@graph':[{'@type':'Organization','@id':u+'/#org',name:'Gazivo',url:u+'/',logo:u+'/icon-512.png'},{'@type':'WebSite',name:'Gazivo',url:u+'/',publisher:{'@id':u+'/#org'}},{'@type':'WebApplication',name:'Gazivo',url:u+'/app',applicationCategory:'ProductivityApplication',operatingSystem:'Any',description:'An AI assistant that answers in any language, including Tamil and Tanglish.',publisher:{'@id':u+'/#org'},offers:{'@type':'Offer',price:'0',priceCurrency:'USD'}}]}).replace(/</g,'\\u003c');
 const site=req=>(env.SITE_URL||env.RENDER_EXTERNAL_URL||'').replace(/\/+$/,'')||(/^[\w.:-]+$/.test(req.headers.host||'')?`${https(req)?'https':'http'}://${req.headers.host}`:'');
-const g=x=>env.GOOGLE_CLIENT_ID?' https://accounts.google.com/gsi/'+x:'';
+const g=x=>GID?' https://accounts.google.com/gsi/'+x:'';
 const CSP=`default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/ https://cdn.jsdelivr.net/npm/katex@0.19.1/ https://cdn.jsdelivr.net/npm/mathjs@15.3.0/${g('client')}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net/npm/katex@0.19.1/${g('style')}; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net/npm/katex@0.19.1/; img-src 'self' data: blob:; connect-src 'self'${g('')}; worker-src 'self' blob:; frame-src 'self'${g('')}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 const PREVIEW="sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; frame-ancestors 'self'";
 const privacy=()=>`<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gazivo privacy policy</title><style>body{font:17px/1.6 Arial,sans-serif;max-width:680px;margin:auto;padding:24px 18px;color:#141414;background:#fff}h1{line-height:1.1}</style><h1>Gazivo privacy policy</h1>
