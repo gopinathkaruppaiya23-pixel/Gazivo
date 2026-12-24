@@ -13,7 +13,10 @@ best:{name:'Best',model:'claude-opus-5-6',limit:num('BEST_LIMIT',3),price:[4,20,
 const OPEN=Object.entries(TIERS).filter(([,t])=>t.limit>0);if(!OPEN.length)throw new Error('Every version is turned off. Set FAST_LIMIT, BALANCED_LIMIT or BEST_LIMIT above 0.');
 const rate=(T,n)=>T.long&&n>1e5?T.long:T.price;
 const SEARCH=.01; // each web search
-const client=new Anthropic();
+// A key pasted with a stray space or line break still works; a missing one is reported at once instead of on the first question.
+const KEY=(env.ANTHROPIC_API_KEY||'').trim();delete env.ANTHROPIC_API_KEY;
+if(!KEY&&env.NODE_ENV==='production')throw new Error('ANTHROPIC_API_KEY is missing. Add it in your host settings.');
+const client=new Anthropic({...(KEY?{apiKey:KEY}:{}),timeout:240000,maxRetries:1});
 fs.mkdirSync(DATA,{recursive:true});const SECRET=(()=>{if(env.COOKIE_SECRET)return env.COOKIE_SECRET;const f=path.join(DATA,'secret');try{return fs.readFileSync(f,'utf8')}catch{const s=crypto.randomBytes(32).toString('hex');fs.writeFileSync(f,s,{mode:0o600});return s}})();
 
 // ---------- limits, reset at midnight UTC ----------
@@ -26,17 +29,19 @@ const mac=s=>crypto.createHmac('sha256',SECRET).update(s).digest('base64url').sl
 function device(req,res){const m=/(?:^|; )sid=([\w-]{16,40})\.([\w-]{32})/.exec(req.headers.cookie||'');if(m&&crypto.timingSafeEqual(Buffer.from(mac(m[1])),Buffer.from(m[2])))return m[1];const id=crypto.randomBytes(15).toString('base64url');res.setHeader('set-cookie',`sid=${id}.${mac(id)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${https(req)?'; Secure':''}`);return id}
 const https=req=>req.headers['x-forwarded-proto']==='https'||!!req.socket.encrypted;
 // Addresses are only ever kept as a keyed hash that changes daily.
-function network(req){const x=String(req.headers['x-forwarded-for']||'').split(',').map(s=>s.trim()).filter(Boolean);if(x.length&&!HOPS)return null;return'n'+mac(day()+(HOPS?x.at(-HOPS)||'':req.socket.remoteAddress))}
+function network(req){if(env.IP_HEADER){const v=String(req.headers[env.IP_HEADER.toLowerCase()]||'').trim();return v?'n'+mac(day()+v):null}const x=String(req.headers['x-forwarded-for']||'').split(',').map(s=>s.trim()).filter(Boolean);if(x.length&&!HOPS)return null;return'n'+mac(day()+(HOPS?x.at(-HOPS)||'':req.socket.remoteAddress))}
 
 // ---------- answering ----------
 const fail=(status,code)=>Object.assign(new Error(code),{status,code});
-async function body(req,max){if(!/^application\/json/.test(req.headers['content-type']||''))throw fail(415,'invalid_request');const o=req.headers.origin;if(o){let h='';try{h=new URL(o).host}catch{}if(h!==req.headers.host)throw fail(403,'invalid_request')}let n=0;const c=[];for await(const b of req){n+=b.length;if(n>max)throw fail(413,'prompt_too_large');c.push(b)}try{return JSON.parse(Buffer.concat(c).toString('utf8'))}catch{throw fail(400,'invalid_request')}}
+let reading=0; // large uploads are read a few at a time, so they can't use up the memory
+async function body(req,max){if(Number(req.headers['content-length']||0)>max)throw fail(413,'prompt_too_large');if(reading>=12)throw fail(503,'busy');reading++;try{return await parse(req,max)}finally{reading--}}
+async function parse(req,max){if(!/^application\/json/.test(req.headers['content-type']||''))throw fail(415,'invalid_request');const o=req.headers.origin;if(o){let h='';try{h=new URL(o).host}catch{}if(h!==req.headers.host)throw fail(403,'invalid_request')}let n=0;const c=[];for await(const b of req){n+=b.length;if(n>max)throw fail(413,'prompt_too_large');c.push(b)}try{return JSON.parse(Buffer.concat(c).toString('utf8'))}catch{throw fail(400,'invalid_request')}}
 function clean(b){const m=b?.messages;if(!Array.isArray(m)||!m.length||m.length>60||m.some(x=>!['user','assistant'].includes(x?.role)||typeof x.content!=='string'||!x.content.trim())||m.at(-1).role!=='user')throw fail(400,'invalid_request');
  const out=m.map(({role,content})=>({role,content}));while(out[0].role!=='user')out.shift();if(Buffer.byteLength(JSON.stringify(out))>300000)throw fail(413,'prompt_too_large');
  const im=Array.isArray(b.images)?b.images:[];if(im.length>4||im.some(x=>typeof x!=='string'||x.length>3e6||!/^[A-Za-z0-9+/]+=*$/.test(x)))throw fail(400,'image_rejected');
  if(im.length)out.at(-1).content=[...im.map(data=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data}})),{type:'text',text:out.at(-1).content}];return out}
 const upstream=e=>e instanceof Anthropic.APIUserAbortError?'cancelled':e instanceof Anthropic.RateLimitError?'busy':e instanceof Anthropic.AuthenticationError||e instanceof Anthropic.PermissionDeniedError?'upstream_error':e instanceof Anthropic.BadRequestError?'invalid_request':e instanceof Anthropic.APIError&&e.status===529?'busy':'upstream_error';
-async function chat(req,res){const b=await body(req,13e6),messages=clean(b),id=device(req,res),net=network(req),deep=b.deep===true,web=b.web===true,tier=Object.hasOwn(TIERS,b.tier)&&TIERS[b.tier].limit?b.tier:OPEN[0][0],T=TIERS[tier],mine=id+':'+tier,ours=net&&net+':'+tier;roll();
+async function chat(req,res){if(active>=30)throw fail(503,'busy');const b=await body(req,13e6),messages=clean(b),id=device(req,res),net=network(req),deep=b.deep===true,web=b.web===true,tier=Object.hasOwn(TIERS,b.tier)&&TIERS[b.tier].limit?b.tier:OPEN[0][0],T=TIERS[tier],mine=id+':'+tier,ours=net&&net+':'+tier;roll();
  if((use.count[mine]||0)>=T.limit||(ours&&(use.count[ours]||0)>=T.limit*5))throw fail(429,'rate_limited');if(active>=30)throw fail(503,'busy');
  // hold the most this answer could cost, so many answers at once can't pass the budget
  const max=deep?MAX_OUT*2:MAX_OUT,size=JSON.stringify(b.messages).length/2,hold=(size*rate(T,size)[0]*1.25+max*rate(T,size)[1])/1e6+(web?.15:0);if(use.spent+held+hold>BUDGET)throw fail(503,'budget');
@@ -57,7 +62,7 @@ async function chat(req,res){const b=await body(req,13e6),messages=clean(b),id=d
  finally{clearInterval(beat);held-=hold;active--;roll();use.spent+=spent;saveUse();res.end()}}
 
 // ---------- feedback ----------
-async function feedback(req,res){const b=await body(req,20000),id=device(req,res);roll();const k='f'+id;if((use.count[k]||0)>=20)throw fail(429,'rate_limited');use.count[k]=(use.count[k]||0)+1;const t=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+async function feedback(req,res){const b=await body(req,20000),id=device(req,res);roll();const k='f'+id;if((use.count[k]||0)>=20||(use.notes||0)>=1000)throw fail(429,'rate_limited');use.count[k]=(use.count[k]||0)+1;use.notes=(use.notes||0)+1;const t=(v,n)=>typeof v==='string'?v.slice(0,n):'';
  await fs.promises.appendFile(path.join(DATA,'feedback.jsonl'),JSON.stringify({at:new Date().toISOString(),good:b.good===true,why:t(b.why,60),text:t(b.text,800),answer:t(b.answer,4000)})+'\n');json(res,200,{ok:true})}
 const FOUNDER=(env.OWNER_NAME||'').replace(/[\r\n`<>]/g,' ').trim().slice(0,80);
 const same=(a,b)=>crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(),crypto.createHash('sha256').update(b).digest());
@@ -71,7 +76,7 @@ const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
 const FILES=new Map(fs.readdirSync(path.join(here,'public')).map(f=>['/'+f,path.join(here,'public',f)]));FILES.set('/app',FILES.get('/index.html'));FILES.delete('/index.html');FILES.delete('/home.html');
 const HOME=fs.readFileSync(path.join(here,'public/home.html'),'utf8');
 const ld=u=>JSON.stringify({'@context':'https://schema.org','@graph':[{'@type':'Organization','@id':u+'/#org',name:'Sapiora',url:u+'/',logo:u+'/icon-512.png',...(FOUNDER?{founder:{'@type':'Person',name:FOUNDER,jobTitle:'Founder and CEO'}}:{})},{'@type':'WebSite',name:'Sapiora',url:u+'/',publisher:{'@id':u+'/#org'}},{'@type':'WebApplication',name:'Sapiora',url:u+'/app',applicationCategory:'ProductivityApplication',operatingSystem:'Any',description:'An AI assistant that answers in any language, including Tamil and Tanglish.',publisher:{'@id':u+'/#org'},offers:{'@type':'Offer',price:'0',priceCurrency:'USD'}}]}).replace(/</g,'\\u003c');
-const site=req=>env.SITE_URL?.replace(/\/+$/,'')||(/^[\w.:-]+$/.test(req.headers.host||'')?`${https(req)?'https':'http'}://${req.headers.host}`:'');
+const site=req=>(env.SITE_URL||env.RENDER_EXTERNAL_URL||'').replace(/\/+$/,'')||(/^[\w.:-]+$/.test(req.headers.host||'')?`${https(req)?'https':'http'}://${req.headers.host}`:'');
 const CSP="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const PREVIEW="sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; frame-ancestors 'self'";
 const privacy=()=>`<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sapiora privacy policy</title><style>body{font:17px/1.6 Arial,sans-serif;max-width:680px;margin:auto;padding:24px 18px;color:#141414;background:#fff}h1{line-height:1.1}</style><h1>Sapiora privacy policy</h1>
@@ -82,7 +87,7 @@ const privacy=()=>`<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta na
 <p><b>Feedback.</b> If you send feedback, we store what you wrote, and the answer if you ticked the box, to improve Sapiora. Write to us to have it removed.</p>
 <p><b>Voice.</b> Voice typing and reading aloud use your browser's or phone's own service. We never receive the audio.</p>
 <h2>What we don't do</h2><p>We don't show ads, sell data or track you across other sites.</p><h2>Age</h2><p>Sapiora is for people aged 18 and over.</p></html>`;
-const server=http.createServer(async(req,res)=>{res.setHeader('x-content-type-options','nosniff');res.setHeader('referrer-policy','no-referrer');if(https(req))res.setHeader('strict-transport-security','max-age=31536000');
+const server=http.createServer(async(req,res)=>{res.setHeader('x-content-type-options','nosniff');res.setHeader('referrer-policy','no-referrer');res.setHeader('permissions-policy','camera=(), geolocation=(), payment=(), usb=(), microphone=(self)');res.setHeader('cross-origin-opener-policy','same-origin');if(https(req))res.setHeader('strict-transport-security','max-age=31536000');
  try{let p;try{p=new URL('http://x'+req.url).pathname}catch{throw fail(400,'invalid_request')}
   if(req.method==='POST'&&p==='/api/chat')return await chat(req,res);if(req.method==='POST'&&p==='/api/feedback')return await feedback(req,res);
   if(req.method!=='GET'&&req.method!=='HEAD')throw fail(405,'not_found');
@@ -96,5 +101,6 @@ const server=http.createServer(async(req,res)=>{res.setHeader('x-content-type-op
   if(p==='/.well-known/assetlinks.json'&&env.ANDROID_SHA256)return json(res,200,[{relation:['delegate_permission/common.handle_all_urls'],target:{namespace:'android_app',package_name:env.ANDROID_PACKAGE||'app.sapiora.twa',sha256_cert_fingerprints:env.ANDROID_SHA256.split(',').map(s=>s.trim())}}]);
   const f=FILES.get(p);if(!f)throw fail(404,'not_found');const data=await fs.promises.readFile(f);res.writeHead(200,{'content-type':TYPES[path.extname(f)]||'application/octet-stream','cache-control':p.endsWith('.png')?'public, max-age=86400':'no-cache','content-security-policy':p==='/preview.html'?PREVIEW:CSP});res.end(req.method==='HEAD'?undefined:data)}
  catch(e){if(!e.status)console.error(e);if(res.headersSent)return res.end();json(res,e.status||500,{code:e.code&&e.status?e.code:'upstream_error'})}});
+server.requestTimeout=60000;server.headersTimeout=15000;server.maxRequestsPerSocket=200;
 server.listen(num('PORT',3000),()=>{console.log(`Sapiora is running on port ${server.address().port} with ${OPEN.map(([,t])=>t.name).join(', ')}. Daily budget: $${BUDGET}.`);if(!env.CONTACT_EMAIL)console.warn('Set CONTACT_EMAIL and OWNER_NAME before you launch: the privacy page needs them.')});
 process.on('SIGTERM',()=>{saveUse();server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),8000).unref()});

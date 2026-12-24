@@ -22,6 +22,9 @@ services:
       # Optional: the code Google Search Console gives you (HTML tag method, only the content part)
       - key: GOOGLE_SITE_VERIFICATION
         sync: false
+      # Where Render's network puts the visitor's address, so clearing cookies doesn't reset the limits
+      - key: IP_HEADER
+        value: cf-connecting-ip
       - key: DAILY_BUDGET_USD
         value: "1"
       - key: FAST_LIMIT

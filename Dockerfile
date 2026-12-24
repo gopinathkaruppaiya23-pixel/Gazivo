@@ -6,6 +6,6 @@ COPY server.js prompts.js ./
 COPY public ./public
 RUN mkdir data && chown node data
 USER node
-ENV PORT=3000
+ENV PORT=3000 NODE_ENV=production
 EXPOSE 3000
 CMD ["node","server.js"]
