@@ -9,5 +9,4 @@ section{padding:clamp(44px,7vw,84px) 20px}.grid{display:grid;grid-template-colum
 .black{background:#141414;color:#fff}.black h2{color:#ffd21f}section>h3{margin-top:30px}section>p{max-width:1120px}.end{background:#ffd21f;text-align:center}
 footer{display:flex;flex-wrap:wrap;gap:10px 26px;padding:26px 20px;font-size:16px}footer span{font-weight:800;margin-right:auto}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr);gap:24px}.shots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:0 20px 8px}.shots img{flex:0 0 62%;scroll-snap-align:center}}
-.boss{background:#141414;color:#fff}.boss h2{color:#ffd21f}.boss p{font-size:22px}
 #eye{margin-top:6px}.big{border-radius:28px 5px 28px 5px}
