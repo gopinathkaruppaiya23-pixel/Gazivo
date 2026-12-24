@@ -4,9 +4,9 @@ Last updated: 24 December 2026
 
 **Who runs it.** Sapiora is run by Narendran, its founder and CEO.
 
-**What it does.** The extension adds Sapiora choices to the right-click menu for text you select.
+**What it does.** The extension lets you ask Sapiora about text you select, or about the page you are on.
 
-**What it handles.** Only the text you select, or type in the address bar after the word "sapiora", and only when you choose a Sapiora action. It can't read your emails, pages, tabs or browsing history.
+**What it handles.** Only the text you select, the text of the page you are on when you choose a page action, press the toolbar button or use the shortcut, or what you type in the address bar after the word "sapiora". It reads a page only at that moment, because you asked. It has no standing access to your emails, pages or tabs, and it never reads your browsing history. Your answer language is remembered on your computer only.
 
 **Where the text goes.** The extension shows you the text first. When you press "Copy and open Sapiora", it copies the text to your clipboard and opens Sapiora. Nothing is sent until you paste it there and press Send. The extension itself has no server and doesn't collect, store, sell or share anything.
 

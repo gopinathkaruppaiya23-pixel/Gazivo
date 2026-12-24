@@ -6,10 +6,10 @@ let list=[],tier='';const pick=document.getElementById('ver');
 const show=()=>{pick.replaceChildren(...list.map(v=>new Option(`${v.name}, ${v.left} left`,v.key,false,v.key==tier)));pick.hidden=list.length<2};
 async function versions(){try{const r=await fetch('/api/versions');if(!r.ok)return;list=await r.json();if(!tier)try{tier=localStorage.getItem('ver')||''}catch{}if(!list.some(v=>v.key==tier))tier=list[0].key;show()}catch{}}
 pick.onchange=()=>{tier=pick.value;try{localStorage.setItem('ver',tier)}catch{}};versions();
-async function sample(messages,{kind,about,deep,webSearch,images=[],signal,onText}){
+async function sample(messages,{kind,about,deep,voice,webSearch,images=[],signal,onText}){
  let text='',end=null;const fail=code=>{throw{code,...(text&&code!='refused'?{text}:{})}};
  let pics;try{pics=await Promise.all(images.map(shrink))}catch{fail('image_rejected')}
- try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},signal,body:JSON.stringify({messages,tier,kind,about,deep:!!deep,web:!!webSearch,images:pics})});
+ try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},signal,body:JSON.stringify({messages,tier,kind,about,deep:!!deep,voice:!!voice,web:!!webSearch,images:pics})});
   if(!r.ok){versions();const e=await r.json().catch(()=>({}));fail(e.code||'upstream_error')}
   const rd=r.body.pipeThrough(new TextDecoderStream()).getReader();let buf='';
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=value;const parts=buf.split('\n\n');buf=parts.pop();for(const p of parts){if(!p.startsWith('data: '))continue;const m=JSON.parse(p.slice(6));if(m.t){text+=m.t;onText({text,delta:m.t})}else if(m.code)fail(m.code);else if(m.done)end=m}}
@@ -28,7 +28,7 @@ navigator.storage?.persist?.().catch(()=>{});
 
 const lang=s=>/[\u0B80-\u0BFF]/.test(s)?'ta-IN':/[\u0900-\u097F]/.test(s)?'hi-IN':/[\u0C00-\u0C7F]/.test(s)?'te-IN':/[\u0D00-\u0D7F]/.test(s)?'ml-IN':/[\u0C80-\u0CFF]/.test(s)?'kn-IN':/[\u0600-\u06FF]/.test(s)?'ar':/[\u3040-\u30FF]/.test(s)?'ja-JP':/[\u4E00-\u9FFF]/.test(s)?'zh-CN':/[\uAC00-\uD7AF]/.test(s)?'ko-KR':/[\u0400-\u04FF]/.test(s)?'ru-RU':'';
 const tts=window.speechSynthesis?{stop:()=>speechSynthesis.cancel(),speak:async lines=>{speechSynthesis.cancel();for(const{text}of lines)for(const part of text.match(/.{1,220}(?=\s|$)|.{1,220}/gs)||[])await new Promise((ok,no)=>{const u=new SpeechSynthesisUtterance(part),l=lang(part);if(l)u.lang=l;u.onend=ok;u.onerror=()=>no({code:'stopped'});speechSynthesis.speak(u)})}}:null;
-const downloads={save:async({filename,data})=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type:'text/markdown'}));a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'}}};
+const downloads={save:async({filename,data})=>{const a=document.createElement('a'),u=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:'text/markdown'}));a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'}}};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let dictation=null;
 if(SR){let final=()=>{},part=()=>{},state=()=>{};const r=new SR();r.continuous=true;r.interimResults=true;r.lang=navigator.language;r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)(e.results[i].isFinal?final:part)({text:e.results[i][0].transcript})};let ok,no;r.onstart=()=>{state({state:'listening'});ok?.()};r.onerror=e=>no?.({code:e.error=='not-allowed'?'not_granted':'failed'});r.onend=()=>state({state:'idle'});
  dictation={start:()=>new Promise((a,b)=>{ok=a;no=b;r.start()}),stop:async()=>r.stop(),onFinal:f=>final=f,onPartial:f=>part=f,onState:f=>state=f}}

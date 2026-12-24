@@ -2,12 +2,13 @@
   "manifest_version": 3,
   "name": "Sapiora: Ask AI about any text",
   "short_name": "Sapiora",
-  "version": "1.0.0",
-  "description": "Select text on any page or email, right-click, and ask Sapiora to explain it, summarise it, translate it or write a reply.",
+  "version": "1.1.0",
+  "description": "Ask Sapiora about any text, email or page: explain it, summarise it, fix it, translate it or write a reply.",
   "minimum_chrome_version": "111",
-  "permissions": ["contextMenus"],
+  "permissions": ["contextMenus", "activeTab", "scripting"],
   "background": {"service_worker": "background.js", "type": "module"},
-  "action": {"default_title": "Open Sapiora", "default_icon": {"32": "icon-32.png", "128": "icon-128.png"}},
+  "action": {"default_title": "Ask Sapiora", "default_icon": {"32": "icon-32.png", "128": "icon-128.png"}},
+  "commands": {"ask": {"suggested_key": {"default": "Alt+Shift+S"}, "description": "Ask Sapiora about the selected text or this page"}},
   "omnibox": {"keyword": "sapiora"},
   "icons": {"32": "icon-32.png", "128": "icon-128.png"}
 }

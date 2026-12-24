@@ -60,7 +60,7 @@ async function chat(req,res){if(active>=30)throw fail(503,'busy');const b=await 
  res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','cache-control':'no-store','x-accel-buffering':'no'});const beat=setInterval(()=>res.write(': wait\n\n'),15000);
  try{const cites=new Map,found=new Map;let container,msg;
   for(let i=0;i<4;i++){const haiku=T.model.includes('haiku'); // Haiku has no automatic stand-in when it declines
-   const stream=client.beta.messages.stream({model:T.model,max_tokens:max,system:rules(b.kind,b.about,FOUNDER),messages,cache_control:{type:'ephemeral'},output_config:{effort:deep?'high':'low'},
+   const stream=client.beta.messages.stream({model:T.model,max_tokens:max,system:rules(b.kind,b.about,FOUNDER,undefined,b.voice===true),messages,cache_control:{type:'ephemeral'},output_config:{effort:deep?'high':'low'},
     ...(web?{tools:[{type:'web_search_20260318',name:'web_search',max_uses:5}]}:{}),...(container?{container}:{}),...(haiku?{}:{betas:['server-side-fallback-2026-07-01'],fallbacks:'default'})},{signal:ctl.signal});
    let live=null;stream.on('streamEvent',(e,s)=>{live=s});stream.on('text',t=>{shown=true;send({t})});
    try{msg=await stream.finalMessage()}catch(e){if(live){const guess=live.usage?.output_tokens||Math.ceil(JSON.stringify(live.content||'').length/3);spent+=cost(T,{...live.usage,output_tokens:guess},live.model)}throw e}
