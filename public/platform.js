@@ -13,7 +13,7 @@ async function sample(messages,{kind,about,deep,voice,webSearch,images=[],signal
  try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},signal,body:JSON.stringify({agreed,messages,tier,kind,about,deep:!!deep,voice:!!voice,web:!!webSearch,images:pics})});
   if(!r.ok){versions();const e=await r.json().catch(()=>({}));fail(e.code||'upstream_error')}
   const rd=r.body.pipeThrough(new TextDecoderStream()).getReader();let buf='';
-  for(;;){const{done,value}=await rd.read();if(done)break;buf+=value;const parts=buf.split('\n\n');buf=parts.pop();for(const p of parts){if(!p.startsWith('data: '))continue;const m=JSON.parse(p.slice(6));if(m.t){text+=m.t;onText({text,delta:m.t})}else if(m.code)fail(m.code);else if(m.done)end=m}}
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=value;const parts=buf.split('\n\n');buf=parts.pop();for(const p of parts){if(!p.startsWith('data: '))continue;const m=JSON.parse(p.slice(6));if(m.reset!==undefined){text=m.reset;if(text)onText({text,delta:''})}else if(m.t){text+=m.t;onText({text,delta:m.t})}else if(m.code)fail(m.code);else if(m.done)end=m}}
  }catch(e){if(signal.aborted)fail('cancelled');if(e?.code&&typeof e.code=='string')throw e;fail(navigator.onLine===false?'offline':'upstream_error')}
  versions();if(!end)fail('upstream_error');if(!text.trim())fail('empty_completion');return{text,truncated:!!end.truncated,sources:end.sources,note:end.note}}
 sample.limits=async()=>({webSearch:(await info).web!==false,images:{maxCount:4}});

@@ -70,9 +70,11 @@ async function chat(req,res){if(active>=30)throw fail(503,'busy');const b=await 
  held+=hold;active++;use.count[mine]=(use.count[mine]||0)+1;if(ours)use.count[ours]=(use.count[ours]||0)+1;let spent=0,shown=false;
  const ctl=new AbortController;res.on('close',()=>ctl.abort());const send=o=>{if(!res.destroyed)res.write(`data: ${JSON.stringify(o)}\n\n`)};
  res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','cache-control':'no-store','x-accel-buffering':'no'});const beat=setInterval(()=>res.write(': wait\n\n'),15000);
- if(FREE){try{const say=t=>{shown=true;send({t})},go=(T,sys)=>askGoogle({key:GKEY,model:T.model,system:sys,messages,deep,max,signal:ctl.signal,onText:say,tool:CALC,run:i=>calculate(i.expression)}),sys=rules(b.kind,b.about,FOUNDER,undefined,b.voice===true,AI);let r,note;use.free=(use.free||0)+1;
-  try{r=await go(T,sys)}catch(e){if(e.code==='full'&&!shown&&tier!=='fast'&&TIERS.fast.limit){note='Best is full for today, so Fast answered this one.';use.free++;r=await go(TIERS.fast,sys)}else throw e}
-  use.free+=r.calls-1;send({done:1,left:Math.max(0,limit-use.count[mine]),truncated:r.truncated,...(note?{note}:{})})}
+ if(FREE){try{const say=t=>{shown=true;send({t})},sys=rules(b.kind,b.about,FOUNDER,undefined,b.voice===true,AI);
+  // each free model has its own limit, so when one is full or overloaded the next one answers
+  const line=[...(tier==='best'?[T.model]:[]),TIERS.fast.model,env.GEMINI_BACKUP||'gemini-3.1-flash-lite'];let r,used;use.free=(use.free||0)+1;
+  for(let i=0;;i++){used=line[i];try{r=await askGoogle({key:GKEY,model:used,system:sys,messages:messages.slice(),level:deep?'high':b.kind==='sci'?'medium':'low',max,signal:ctl.signal,onText:say,onReset:text=>send({reset:text}),tool:CALC,run:i=>calculate(i.expression),backup:i<line.length-1});break}catch(e){if(shown||i>=line.length-1||!['full','busy','upstream_error'].includes(e.code)||e.status===400&&i===line.length-2)throw e}}
+  const note=tier==='best'&&used!==T.model?'Best is busy or full for now, so Fast answered this one.':'';use.free+=r.calls-1;send({done:1,left:Math.max(0,limit-use.count[mine]),truncated:r.truncated,...(note?{note}:{})})}
   catch(e){const code=e instanceof GoogleError?(e.code==='full'?'budget':e.code):'upstream_error';if(code!=='cancelled')console.error(new Date().toISOString(),'answer failed:',e?.status||'',code,String(e?.message||'').replaceAll(GKEY,'[key]').slice(0,200));if(!shown&&code!=='cancelled'){use.count[mine]--;if(ours)use.count[ours]--}send({code})}
   finally{clearInterval(beat);held-=hold;active--;saveUse();res.end()}return}
  try{const cites=new Map,found=new Map;let container,msg;
