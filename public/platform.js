@@ -1,0 +1,39 @@
+// Gives app.js what it needs when Sapiora runs on its own server: answers, storage on this device, voice and downloads.
+{
+window.SAPIORA={err:{rate_limited:"You've used today's free answers for this version. Choose another version at the top, or come back after midnight UTC.",busy:'Sapiora is very busy right now. Try again in a minute.',budget:"Sapiora has used today's free answers for everyone. Please come back tomorrow."}};
+const shrink=async f=>{const b=await createImageBitmap(f),k=Math.min(1,1568/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.86).split(',')[1]};
+let list=[],tier='';const pick=document.getElementById('ver');
+const show=()=>{pick.replaceChildren(...list.map(v=>new Option(`${v.name}, ${v.left} left`,v.key,false,v.key==tier)));pick.hidden=list.length<2};
+async function versions(){try{const r=await fetch('/api/versions');if(!r.ok)return;list=await r.json();if(!tier)try{tier=localStorage.getItem('ver')||''}catch{}if(!list.some(v=>v.key==tier))tier=list[0].key;show()}catch{}}
+pick.onchange=()=>{tier=pick.value;try{localStorage.setItem('ver',tier)}catch{}};versions();
+async function sample(messages,{kind,about,deep,webSearch,images=[],signal,onText}){
+ let text='',end=null;const fail=code=>{throw{code,...(text&&code!='refused'?{text}:{})}};
+ let pics;try{pics=await Promise.all(images.map(shrink))}catch{fail('image_rejected')}
+ try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},signal,body:JSON.stringify({messages,tier,kind,about,deep:!!deep,web:!!webSearch,images:pics})});
+  if(!r.ok){versions();const e=await r.json().catch(()=>({}));fail(e.code||'upstream_error')}
+  const rd=r.body.pipeThrough(new TextDecoderStream()).getReader();let buf='';
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=value;const parts=buf.split('\n\n');buf=parts.pop();for(const p of parts){if(!p.startsWith('data: '))continue;const m=JSON.parse(p.slice(6));if(m.t){text+=m.t;onText({text,delta:m.t})}else if(m.code)fail(m.code);else if(m.done)end=m}}
+ }catch(e){if(signal.aborted)fail('cancelled');if(e?.code&&typeof e.code=='string')throw e;fail(navigator.onLine===false?'offline':'upstream_error')}
+ versions();if(!end)fail('upstream_error');if(!text.trim())fail('empty_completion');return{text,truncated:!!end.truncated,sources:end.sources}}
+sample.limits=async()=>({webSearch:true,images:{maxCount:4}});
+
+const open=new Promise((ok,no)=>{const r=indexedDB.open('sapiora',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});open.catch(()=>{});
+const tx=async(mode,f)=>{const d=await open;return new Promise((ok,no)=>{const t=d.transaction('kv',mode),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error)})};
+const snap=(id,v)=>({id,exists:v!==undefined,data:()=>v,metadata:{}});
+const db={doc:p=>({get:async()=>snap(p.split('/').pop(),await tx('readonly',s=>s.get(p))),delete:()=>tx('readwrite',s=>s.delete(p)),
+  set:async v=>{if(p.startsWith('feedback/')){const r=await fetch('/api/feedback',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(v.items.at(-1))});if(!r.ok)throw 0}await tx('readwrite',s=>s.put(v,p))}}),
+ collection:c=>({get:async()=>{const range=IDBKeyRange.bound(c+'/',c+'/\uffff'),[k,v]=await Promise.all([tx('readonly',s=>s.getAllKeys(range)),tx('readonly',s=>s.getAll(range))]);return{docs:k.map((x,i)=>snap(x.split('/').pop(),v[i]))}}})};
+const user={id:async()=>'me'};
+navigator.storage?.persist?.().catch(()=>{});
+
+const lang=s=>/[\u0B80-\u0BFF]/.test(s)?'ta-IN':/[\u0900-\u097F]/.test(s)?'hi-IN':/[\u0C00-\u0C7F]/.test(s)?'te-IN':/[\u0D00-\u0D7F]/.test(s)?'ml-IN':/[\u0C80-\u0CFF]/.test(s)?'kn-IN':/[\u0600-\u06FF]/.test(s)?'ar':/[\u3040-\u30FF]/.test(s)?'ja-JP':/[\u4E00-\u9FFF]/.test(s)?'zh-CN':/[\uAC00-\uD7AF]/.test(s)?'ko-KR':/[\u0400-\u04FF]/.test(s)?'ru-RU':'';
+const tts=window.speechSynthesis?{stop:()=>speechSynthesis.cancel(),speak:async lines=>{speechSynthesis.cancel();for(const{text}of lines)for(const part of text.match(/.{1,220}(?=\s|$)|.{1,220}/gs)||[])await new Promise((ok,no)=>{const u=new SpeechSynthesisUtterance(part),l=lang(part);if(l)u.lang=l;u.onend=ok;u.onerror=()=>no({code:'stopped'});speechSynthesis.speak(u)})}}:null;
+const downloads={save:async({filename,data})=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type:'text/markdown'}));a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'}}};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let dictation=null;
+if(SR){let final=()=>{},part=()=>{},state=()=>{};const r=new SR();r.continuous=true;r.interimResults=true;r.lang=navigator.language;r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)(e.results[i].isFinal?final:part)({text:e.results[i][0].transcript})};let ok,no;r.onstart=()=>{state({state:'listening'});ok?.()};r.onerror=e=>no?.({code:e.error=='not-allowed'?'not_granted':'failed'});r.onend=()=>state({state:'idle'});
+ dictation={start:()=>new Promise((a,b)=>{ok=a;no=b;r.start()}),stop:async()=>r.stop(),onFinal:f=>final=f,onPartial:f=>part=f,onState:f=>state=f}}
+const all={sample,db,user,tts,downloads,dictation};window.claude={use:async n=>all[n]||null};
+
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;const b=document.getElementById('inst');b.hidden=false;b.onclick=async()=>{b.hidden=true;ask.prompt()}});
+}

@@ -1,0 +1,98 @@
+// Sapiora server: serves the app, keeps the API key secret, streams answers and enforces spending limits.
+import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {fileURLToPath} from 'node:url';
+import Anthropic from '@anthropic-ai/sdk';
+import {rules} from './prompts.js';
+const here=path.dirname(fileURLToPath(import.meta.url)),env=process.env,num=(k,d)=>{const v=env[k]===undefined||env[k]===''?d:Number(env[k]);if(!Number.isFinite(v)||v<0)throw new Error(`${k} must be a number`);return v};
+const BUDGET=num('DAILY_BUDGET_USD',1),MAX_OUT=num('MAX_TOKENS',12000),HOPS=num('PROXY_HOPS',0),DATA=env.DATA_DIR||path.join(here,'data');
+// The versions people can choose. limit = answers per person per day (0 hides it).
+// price = US dollars per million tokens: input, output, cache read. Check https://claude.com/pricing if you change a model.
+const TIERS={
+fast:{name:'Fast',model:'claude-haiku-5-5',limit:num('FAST_LIMIT',20),price:[.1,.5,.1],long:[.5,2.5,.5]}, // long = prompts over 100,000 tokens
+balanced:{name:'Balanced',model:'claude-sonnet-5-6',limit:num('BALANCED_LIMIT',5),price:[2,10,.1]},
+best:{name:'Best',model:'claude-opus-5-6',limit:num('BEST_LIMIT',3),price:[4,20,.2]}};
+const OPEN=Object.entries(TIERS).filter(([,t])=>t.limit>0);if(!OPEN.length)throw new Error('Every version is turned off. Set FAST_LIMIT, BALANCED_LIMIT or BEST_LIMIT above 0.');
+const rate=(T,n)=>T.long&&n>1e5?T.long:T.price;
+const SEARCH=.01; // each web search
+const client=new Anthropic();
+fs.mkdirSync(DATA,{recursive:true});const SECRET=(()=>{if(env.COOKIE_SECRET)return env.COOKIE_SECRET;const f=path.join(DATA,'secret');try{return fs.readFileSync(f,'utf8')}catch{const s=crypto.randomBytes(32).toString('hex');fs.writeFileSync(f,s,{mode:0o600});return s}})();
+
+// ---------- limits, reset at midnight UTC ----------
+const day=()=>new Date().toISOString().slice(0,10),UF=path.join(DATA,'usage.json');
+let use={day:day(),spent:0,count:{}};try{const u=JSON.parse(fs.readFileSync(UF,'utf8'));if(u.day===day())use=u}catch{}
+let held=0,active=0;const roll=()=>{if(use.day!==day())use={day:day(),spent:0,count:{}}};
+const saveUse=()=>fs.writeFileSync(UF,JSON.stringify(use));
+const cost=(T,u,model)=>{const[i,o,r]=model&&!model.startsWith(T.model)?[5,25,.5]:rate(T,(u.input_tokens||0)+(u.cache_creation_input_tokens||0)+(u.cache_read_input_tokens||0));return((u.input_tokens||0)*i+(u.cache_creation_input_tokens||0)*i*1.25+(u.cache_read_input_tokens||0)*r+(u.output_tokens||0)*o)/1e6+(u.server_tool_use?.web_search_requests||0)*SEARCH};
+const mac=s=>crypto.createHmac('sha256',SECRET).update(s).digest('base64url').slice(0,32);
+function device(req,res){const m=/(?:^|; )sid=([\w-]{16,40})\.([\w-]{32})/.exec(req.headers.cookie||'');if(m&&crypto.timingSafeEqual(Buffer.from(mac(m[1])),Buffer.from(m[2])))return m[1];const id=crypto.randomBytes(15).toString('base64url');res.setHeader('set-cookie',`sid=${id}.${mac(id)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${https(req)?'; Secure':''}`);return id}
+const https=req=>req.headers['x-forwarded-proto']==='https'||!!req.socket.encrypted;
+// Addresses are only ever kept as a keyed hash that changes daily.
+function network(req){const x=String(req.headers['x-forwarded-for']||'').split(',').map(s=>s.trim()).filter(Boolean);if(x.length&&!HOPS)return null;return'n'+mac(day()+(HOPS?x.at(-HOPS)||'':req.socket.remoteAddress))}
+
+// ---------- answering ----------
+const fail=(status,code)=>Object.assign(new Error(code),{status,code});
+async function body(req,max){if(!/^application\/json/.test(req.headers['content-type']||''))throw fail(415,'invalid_request');const o=req.headers.origin;if(o){let h='';try{h=new URL(o).host}catch{}if(h!==req.headers.host)throw fail(403,'invalid_request')}let n=0;const c=[];for await(const b of req){n+=b.length;if(n>max)throw fail(413,'prompt_too_large');c.push(b)}try{return JSON.parse(Buffer.concat(c).toString('utf8'))}catch{throw fail(400,'invalid_request')}}
+function clean(b){const m=b?.messages;if(!Array.isArray(m)||!m.length||m.length>60||m.some(x=>!['user','assistant'].includes(x?.role)||typeof x.content!=='string'||!x.content.trim())||m.at(-1).role!=='user')throw fail(400,'invalid_request');
+ const out=m.map(({role,content})=>({role,content}));while(out[0].role!=='user')out.shift();if(Buffer.byteLength(JSON.stringify(out))>300000)throw fail(413,'prompt_too_large');
+ const im=Array.isArray(b.images)?b.images:[];if(im.length>4||im.some(x=>typeof x!=='string'||x.length>3e6||!/^[A-Za-z0-9+/]+=*$/.test(x)))throw fail(400,'image_rejected');
+ if(im.length)out.at(-1).content=[...im.map(data=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data}})),{type:'text',text:out.at(-1).content}];return out}
+const upstream=e=>e instanceof Anthropic.APIUserAbortError?'cancelled':e instanceof Anthropic.RateLimitError?'busy':e instanceof Anthropic.AuthenticationError||e instanceof Anthropic.PermissionDeniedError?'upstream_error':e instanceof Anthropic.BadRequestError?'invalid_request':e instanceof Anthropic.APIError&&e.status===529?'busy':'upstream_error';
+async function chat(req,res){const b=await body(req,13e6),messages=clean(b),id=device(req,res),net=network(req),deep=b.deep===true,web=b.web===true,tier=Object.hasOwn(TIERS,b.tier)&&TIERS[b.tier].limit?b.tier:OPEN[0][0],T=TIERS[tier],mine=id+':'+tier,ours=net&&net+':'+tier;roll();
+ if((use.count[mine]||0)>=T.limit||(ours&&(use.count[ours]||0)>=T.limit*5))throw fail(429,'rate_limited');if(active>=30)throw fail(503,'busy');
+ // hold the most this answer could cost, so many answers at once can't pass the budget
+ const max=deep?MAX_OUT*2:MAX_OUT,size=JSON.stringify(b.messages).length/2,hold=(size*rate(T,size)[0]*1.25+max*rate(T,size)[1])/1e6+(web?.15:0);if(use.spent+held+hold>BUDGET)throw fail(503,'budget');
+ held+=hold;active++;use.count[mine]=(use.count[mine]||0)+1;if(ours)use.count[ours]=(use.count[ours]||0)+1;let spent=0,shown=false;
+ const ctl=new AbortController;res.on('close',()=>ctl.abort());const send=o=>{if(!res.destroyed)res.write(`data: ${JSON.stringify(o)}\n\n`)};
+ res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','cache-control':'no-store','x-accel-buffering':'no'});const beat=setInterval(()=>res.write(': wait\n\n'),15000);
+ try{const cites=new Map,found=new Map;let container,msg;
+  for(let i=0;i<4;i++){const haiku=T.model.includes('haiku'); // Haiku has no automatic stand-in when it declines
+   const stream=client.beta.messages.stream({model:T.model,max_tokens:max,system:rules(b.kind,b.about),messages,cache_control:{type:'ephemeral'},output_config:{effort:deep?'high':'low'},
+    ...(web?{tools:[{type:'web_search_20260318',name:'web_search',max_uses:5}]}:{}),...(container?{container}:{}),...(haiku?{}:{betas:['server-side-fallback-2026-07-01'],fallbacks:'default'})},{signal:ctl.signal});
+   let live=null;stream.on('streamEvent',(e,s)=>{live=s});stream.on('text',t=>{shown=true;send({t})});
+   try{msg=await stream.finalMessage()}catch(e){if(live){const guess=live.usage?.output_tokens||Math.ceil(JSON.stringify(live.content||'').length/3);spent+=cost(T,{...live.usage,output_tokens:guess},live.model)}throw e}
+   spent+=cost(T,msg.usage,msg.model);
+   for(const k of msg.content){if(k.type==='text')for(const c of k.citations||[])if(c.url)cites.set(c.url,c.title||c.url);if(k.type==='web_search_tool_result'&&Array.isArray(k.content))for(const r of k.content)if(r.url)found.set(r.url,r.title||r.url)}
+   if(msg.stop_reason!=='pause_turn')break;messages.push({role:'assistant',content:msg.content});container=msg.container?.id||container}
+  if(msg.stop_reason==='refusal')send({code:'refused'});else send({done:1,left:Math.max(0,T.limit-use.count[mine]),truncated:msg.stop_reason==='max_tokens'||msg.stop_reason==='pause_turn',sources:[...(cites.size?cites:found)].slice(0,8).map(([url,title])=>({url,title}))})}
+ catch(e){const code=upstream(e);if(code!=='cancelled')console.error(new Date().toISOString(),'answer failed:',e?.status||'',e?.name,code==='upstream_error'||code==='invalid_request'?e?.message:'');if(!shown&&code!=='cancelled'&&!spent){use.count[mine]--;if(ours)use.count[ours]--}send({code})}
+ finally{clearInterval(beat);held-=hold;active--;roll();use.spent+=spent;saveUse();res.end()}}
+
+// ---------- feedback ----------
+async function feedback(req,res){const b=await body(req,20000),id=device(req,res);roll();const k='f'+id;if((use.count[k]||0)>=20)throw fail(429,'rate_limited');use.count[k]=(use.count[k]||0)+1;const t=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+ await fs.promises.appendFile(path.join(DATA,'feedback.jsonl'),JSON.stringify({at:new Date().toISOString(),good:b.good===true,why:t(b.why,60),text:t(b.text,800),answer:t(b.answer,4000)})+'\n');json(res,200,{ok:true})}
+const same=(a,b)=>crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(),crypto.createHash('sha256').update(b).digest());
+async function admin(req,res){if(!env.ADMIN_TOKEN||env.ADMIN_TOKEN.length<16||!same(String(req.headers.authorization||''),'Bearer '+env.ADMIN_TOKEN))throw fail(404,'not_found');roll();let f='';try{f=await fs.promises.readFile(path.join(DATA,'feedback.jsonl'),'utf8')}catch{}
+ json(res,200,{today:{spent_usd:+use.spent.toFixed(4),budget_usd:BUDGET,people:new Set(Object.keys(use.count).filter(k=>k[20]===':').map(k=>k.slice(0,20))).size,answers:Object.fromEntries(OPEN.map(([k])=>[k,Object.entries(use.count).reduce((n,[c,v])=>c[20]===':'&&c.endsWith(':'+k)?n+v:n,0)]))},feedback:f.trim().split('\n').filter(Boolean).slice(-500).map(x=>JSON.parse(x))})}
+
+// ---------- pages ----------
+const json=(res,s,o)=>{res.writeHead(s,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(o))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
+const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json'};
+const FILES=new Map(fs.readdirSync(path.join(here,'public')).map(f=>['/'+f,path.join(here,'public',f)]));FILES.set('/app',FILES.get('/index.html'));FILES.delete('/index.html');FILES.delete('/home.html');
+const HOME=fs.readFileSync(path.join(here,'public/home.html'),'utf8');
+const site=req=>env.SITE_URL?.replace(/\/+$/,'')||(/^[\w.:-]+$/.test(req.headers.host||'')?`${https(req)?'https':'http'}://${req.headers.host}`:'');
+const CSP="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const PREVIEW="sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; frame-ancestors 'self'";
+const privacy=()=>`<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sapiora privacy policy</title><style>body{font:17px/1.6 Arial,sans-serif;max-width:680px;margin:auto;padding:24px 18px;color:#141414;background:#fff}h1{line-height:1.1}</style><h1>Sapiora privacy policy</h1>
+<p>${env.OWNER_NAME?`Sapiora is run by ${esc(env.OWNER_NAME)}. `:''}${env.CONTACT_EMAIL?`Contact: ${esc(env.CONTACT_EMAIL)}.`:'<b>The owner has not added contact details yet.</b>'}</p>
+<h2>What we handle</h2><p><b>Messages, files and photos.</b> When you ask something, the chat, any text from files and any photos go through our server to Anthropic, whose AI, Claude, writes the answer. Our server doesn't store them. Anthropic keeps API data for a limited time under its own terms. If you use Search, search words are sent to a search provider.</p>
+<p><b>Saved chats.</b> They stay on your device. Delete a chat in the app, or clear the app's data to remove everything.</p>
+<p><b>Limits.</b> We use one necessary cookie with a random ID, and a coded form of your network address that can't be read back as the address, to count messages each day. These counts reset daily.</p>
+<p><b>Feedback.</b> If you send feedback, we store what you wrote, and the answer if you ticked the box, to improve Sapiora. Write to us to have it removed.</p>
+<p><b>Voice.</b> Voice typing and reading aloud use your browser's or phone's own service. We never receive the audio.</p>
+<h2>What we don't do</h2><p>We don't show ads, sell data or track you across other sites.</p><h2>Age</h2><p>Sapiora is for people aged 18 and over.</p></html>`;
+const server=http.createServer(async(req,res)=>{res.setHeader('x-content-type-options','nosniff');res.setHeader('referrer-policy','no-referrer');if(https(req))res.setHeader('strict-transport-security','max-age=31536000');
+ try{const p=new URL(req.url,'http://x').pathname;
+  if(req.method==='POST'&&p==='/api/chat')return await chat(req,res);if(req.method==='POST'&&p==='/api/feedback')return await feedback(req,res);
+  if(req.method!=='GET'&&req.method!=='HEAD')throw fail(405,'not_found');
+  if(p==='/api/versions'){const id=device(req,res);roll();return json(res,200,OPEN.map(([key,t])=>({key,name:t.name,limit:t.limit,left:Math.max(0,t.limit-(use.count[id+':'+key]||0))})))}
+  if(p==='/api/admin')return await admin(req,res);if(p==='/healthz')return json(res,200,{ok:true});
+  if(p==='/'){const v={SITE:esc(site(req)),LIMIT:String(OPEN.reduce((n,[,t])=>n+t.limit,0)),VERSIONS:OPEN.map(([,t])=>`${t.name} (${t.limit} a day)`).join(', '),CONTACT:env.CONTACT_EMAIL?`<a href="mailto:${esc(env.CONTACT_EMAIL)}">${esc(env.CONTACT_EMAIL)}</a>`:''};res.writeHead(200,{'content-type':TYPES['.html'],'cache-control':'no-cache','content-security-policy':CSP});return res.end(HOME.replace(/\{\{(\w+)\}\}/g,(_,k)=>v[k]))}
+  if(p==='/robots.txt'){res.writeHead(200,{'content-type':'text/plain'});return res.end(`User-agent: *\nDisallow: /api/\nSitemap: ${site(req)}/sitemap.xml\n`)}
+  if(p==='/sitemap.xml'){res.writeHead(200,{'content-type':'application/xml'});return res.end(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/','/app','/privacy'].map(x=>`<url><loc>${esc(site(req)+x)}</loc></url>`).join('')}</urlset>`)}
+  if(p==='/index.html'){res.writeHead(301,{location:'/app'});return res.end()}
+  if(p==='/privacy'){res.writeHead(200,{'content-type':TYPES['.html'],'content-security-policy':"default-src 'none'; style-src 'unsafe-inline'"});return res.end(privacy())}
+  if(p==='/.well-known/assetlinks.json'&&env.ANDROID_SHA256)return json(res,200,[{relation:['delegate_permission/common.handle_all_urls'],target:{namespace:'android_app',package_name:env.ANDROID_PACKAGE||'app.sapiora.twa',sha256_cert_fingerprints:env.ANDROID_SHA256.split(',').map(s=>s.trim())}}]);
+  const f=FILES.get(p);if(!f)throw fail(404,'not_found');const data=await fs.promises.readFile(f);res.writeHead(200,{'content-type':TYPES[path.extname(f)]||'application/octet-stream','cache-control':p.endsWith('.png')?'public, max-age=86400':'no-cache','content-security-policy':p==='/preview.html'?PREVIEW:CSP});res.end(req.method==='HEAD'?undefined:data)}
+ catch(e){if(!e.status)console.error(e);if(res.headersSent)return res.end();json(res,e.status||500,{code:e.code&&e.status?e.code:'upstream_error'})}});
+server.listen(num('PORT',3000),()=>{console.log(`Sapiora is running on port ${server.address().port} with ${OPEN.map(([,t])=>t.name).join(', ')}. Daily budget: $${BUDGET}.`);if(!env.CONTACT_EMAIL)console.warn('Set CONTACT_EMAIL and OWNER_NAME before you launch: the privacy page needs them.')});
+process.on('SIGTERM',()=>{saveUse();server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),8000).unref()});

@@ -1,0 +1,148 @@
+{
+const $=i=>document.getElementById(i),main=document.querySelector('main');
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const btn=(x,f,label)=>{const b=el('button',x);b.type='button';b.onclick=()=>f(b);if(label)b.setAttribute('aria-label',label);return b};
+const flash=(b,x)=>{const o=b.dataset.o??=b.textContent;b.textContent=x;setTimeout(()=>b.textContent=o,1600)};
+const S=window.SAPIORA||{};
+const TIP='Answers come from Claude and can be wrong.';
+
+// ---------- the four kinds of chat ----------
+const MODE={
+any:{h:'What do you want to know?',al:'About you',ph:'Such as: I live in Chennai, I run 400 m, I like short answers',
+ eg:['Explain something in simple words','Help me write a message','Plan my week','Compare two options for me']},
+job:{h:'What are you preparing for?',al:'About you',ph:'Such as: final year B.Com, want an accounts job, weak in spoken English',
+ eg:['Practise a job interview with me','Improve my resume','Help me practise spoken English','Quiz me on a topic','Write a job application email']},
+biz:{h:'What does your business need today?',al:'About your business',ph:'Such as: Sri Sai Tailoring, Velachery, blouse stitching from ₹500, ready in 4 days, closed on Sunday',
+ eg:['Reply to a customer message','Write an offer for my customers','Reply to a bad review','Work out my selling price and profit','Write a social media post']},
+code:{h:'What shall we build?',al:'About your project',ph:'Such as: beginner in Python, building a site for my cousin’s shop',
+ eg:['Make a simple web page I can run here','Find the bug in my code','Explain this code to me','Teach me Python from zero']}};
+const about={any:'',job:'',biz:'',code:''};
+let who='any',chats=[],cur=null,web=false,deep=false,busy=null,files=[],hear=false,touched=false;
+const edited=new Set; // About boxes changed since opening: saved text must not replace these, nor be wiped by the others
+let sample,db,root,uid,mic,tts,dl,canPics=0,saving=Promise.resolve();
+
+// ---------- drawing answers safely: text nodes only, never HTML ----------
+function inline(p,s){for(const x of s.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/)){const l=x.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);if(l)p.append(link(l[2],l[1]));else if(/^\*\*[^*]+\*\*$/.test(x))p.append(el('b',x.slice(2,-2)));else if(/^`[^`]+`$/.test(x))p.append(el('code',x.slice(1,-1)));else p.append(x)}return p}
+const link=(u,t)=>{const a=el('a',t);a.href=u;a.target='_blank';a.rel='noopener noreferrer';return a};
+async function clip(b,s){try{await navigator.clipboard.writeText(s);flash(b,'Copied')}catch{flash(b,'Copy failed')}}
+function codeBox(lang,text,done){const d=el('div',null,'code'),h=el('div');h.append(el('span',lang||'text'));if(done){h.append(btn('Copy',b=>clip(b,text)));if(/^html?$/i.test(lang))h.append(btn('Run',()=>play(text)))}d.append(h,el('pre',text));return d}
+function play(html){const f=el('iframe');f.setAttribute('sandbox','allow-scripts');f.title='Preview of the page';f.src='/preview.html';f.onload=()=>{f.onload=null;f.contentWindow.postMessage(html,'*')};$('stage').replaceChildren(f);$('run').showModal()}
+const cells=l=>l.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim());
+function md(box,t,done=true){const o=[],L=t.split('\n');let list=null;for(let i=0;i<L.length;i++){const l=L[i],f=l.match(/^\s*```\s*([\w+#.-]*)/);
+ if(f){const c=[];while(++i<L.length&&!/^\s*```\s*$/.test(L[i]))c.push(L[i]);o.push(codeBox(f[1],c.join('\n'),done||i<L.length));list=null;continue}
+ if(l.includes('|')&&/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(L[i+1]||'')&&L[i+1].includes('|')){const T=el('table'),H=el('thead'),B=el('tbody'),r=el('tr');cells(l).forEach(x=>r.append(inline(el('th'),x)));H.append(r);i+=2;for(;i<L.length&&L[i].includes('|');i++){const q=el('tr');cells(L[i]).forEach(x=>q.append(inline(el('td'),x)));B.append(q)}i--;T.append(H,B);const w=el('div',null,'tb');w.append(T);o.push(w);list=null;continue}
+ const h=l.match(/^#{1,6}\s+(.*)/),b=l.match(/^\s*[-*•]\s+(.*)/),n=l.match(/^\s*(\d+)[.)]\s+(.*)/),q=l.match(/^>\s?(.*)/);
+ if(h){o.push(inline(el('h3'),h[1]));list=null}
+ else if(b||n){const k=b?'UL':'OL';if(list?.tagName!=k){list=el(k);if(n)list.start=+n[1];o.push(list)}list.append(inline(el('li'),b?b[1]:n[2]))}
+ else if(q){o.push(inline(el('blockquote'),q[1]));list=null}
+ else if(/^\s*(-{3,}|\*{3,})\s*$/.test(l))list=null;
+ else if(l.trim()){o.push(inline(el('p'),l));list=null}}box.replaceChildren(...o)}
+// the last ">>> a | b" line holds suggested next questions
+const cutNext=(t,live)=>{const m=t.match(/(?:^|\n)>>>[ \t]*([^\n]*)\s*$/);if(m)return{text:t.slice(0,m.index).trimEnd(),next:live?[]:m[1].split('|').map(x=>x.trim()).filter(x=>x&&x.length<140).slice(0,3)};return{text:live?t.replace(/\n>{1,2}$/,''):t,next:[]}};
+const plain=t=>t.replace(/```[\s\S]*?(```|$)/g,'\n(Code is on screen.)\n').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/[*`#>|]/g,' ').replace(/^\s*-+\s*/gm,'');
+
+// ---------- feedback ----------
+const mine={items:null};
+async function sendNote(n){if(!db||!uid)throw 0;const d=db.doc('feedback/'+uid);if(!mine.items){const s=await d.get();if(s.metadata?.fromCache&&!s.exists)throw 0;mine.items=s.exists?[...(s.data().items||[])]:[]}const items=[...mine.items,n].slice(-40);await d.set({items});mine.items=items}
+function feedback(t,host){if(host.querySelector('.fb'))return;const d=el('div',null,'fb'),r=el('div',null,'act'),tx=el('textarea'),lb=el('label'),ck=el('input'),out=el('p',null,'note');let why='';out.style.margin=0;tx.setAttribute('aria-label','What went wrong');tx.placeholder='What went wrong? (optional)';tx.maxLength=800;ck.type='checkbox';lb.append(ck,'Include this answer');
+ for(const x of['Wrong','Too long','Not what I asked','Wrong language','Unkind or unsafe'])r.append(btn(x,b=>{why=x;for(const y of r.children)y.setAttribute('aria-pressed',y===b)}));
+ const s=btn('Send feedback',async b=>{b.disabled=true;const n={at:Date.now(),good:false,why,text:tx.value.trim(),answer:ck.checked?t.content.slice(0,4000):''};try{await sendNote(n);t.fb='bad';store(cur);d.replaceChildren(el('p','Thank you. This was sent to the Sapiora team.','note'))}catch{b.disabled=false;out.textContent='Feedback could not be sent. Check your connection and try again, or copy it.';if(!d.querySelector('[data-copy]')){const c=btn('Copy feedback',k=>clip(k,`Sapiora feedback: ${why||'Problem'}. ${tx.value.trim()}${ck.checked?'\n\nAnswer:\n'+t.content:''}`));c.dataset.copy=1;const w=el('div',null,'act');w.append(c);d.append(w)}}});
+ const w=el('div',null,'act');w.append(s,btn('Cancel',()=>d.remove()));d.append(el('b','What should be better?'),r,tx,lb,w,out);host.append(d);d.scrollIntoView({block:'nearest'})}
+
+// ---------- chat view ----------
+const ERR={rate_limited:'Messages were sent too quickly. Try again in a little while.',session_expired:'Please sign in to Claude again, then try once more.',refused:"Sapiora can't help with that request. Try asking in a different way.",not_granted:'To chat, allow this page to use Claude, then reload.',sampling_disabled:"Claude isn't available for this account.",prompt_too_large:'That is too much text at once. Send a shorter part or a smaller file.',image_rejected:'That photo could not be used. Try a JPEG or PNG under 20 MB.',images_unavailable:'Photos are not available here. Send your question as text.',empty_completion:'No answer came back. Try asking in a different way.',cancelled:'Stopped.',...S.err,none:'Sapiora works when this page is open in Claude and you are signed in.'};
+function mine_(t,edit){const d=el('div'),u=el('div',t.content,'u'),x=[];if(t.photos)x.push(t.photos>1?t.photos+' photos':'1 photo');(t.docs||[]).forEach(f=>x.push(f.name));if(x.length)u.append(el('div','Added: '+x.join(', '),'note'));d.append(u);
+ if(edit){const r=el('div',null,'act r');r.append(btn('Edit',()=>{if(busy)return;const i=cur.turns.indexOf(t);cur.turns.length=i;$('msg').value=t.content;files=[...(t.files||[]).map(f=>({pic:f,name:f.name})),...(t.docs||[]).map(f=>({...f}))];if(!i){const c=cur;drop(c);who=c.mode;cur=null;face()}else store(cur);thumbs();draw();grow();$('msg').focus()}));d.append(r)}return d}
+let speaking=null;
+function answer(t,last){const d=el('div',null,'a'),b=el('div');md(b,t.content);d.append(b);
+ const s=(t.sources||[]).filter(x=>/^https?:\/\//.test(x.url));if(s.length){const q=el('div',null,'src');q.append(el('b','Sources'),...s.map(x=>link(x.url,x.title||x.url)));d.append(q)}
+ if(t.note)d.append(el('p',t.note,'note'));
+ const r=el('div',null,'act');r.append(btn('Copy',k=>clip(k,t.content)));
+ if(tts)r.append(btn('Listen',k=>{if(speaking===k){tts.stop();return}speaking=k;k.textContent='Stop';const lines=plain(t.content).split(/\n+/).map(x=>x.trim()).filter(Boolean).flatMap(x=>x.match(/[\s\S]{1,1800}(?=\s|$)|[\s\S]{1,1800}/g)).map(text=>({text:text.trim()}));tts.speak(lines).catch(e=>{if(e?.code=='not_granted')$('tip').textContent='Reading aloud is turned off for this page.';else if(e?.code=='busy')$('tip').textContent='Stop the microphone first, then press Listen.'}).finally(()=>{k.textContent='Listen';if(speaking===k)speaking=null})}));
+ if(last&&!busy)r.append(btn('Try again',()=>{if(busy)return;cur.turns.pop();ask()}));
+ r.append(btn(t.fb=='good'?'Marked good':'Good',async k=>{t.fb='good';k.textContent='Marked good';store(cur);sendNote({at:Date.now(),good:true}).catch(()=>{})}),btn('Problem',()=>feedback(t,d)));d.append(r);
+ if(last&&!busy&&t.next?.length){const n=el('div',null,'nx');n.append(...t.next.map(x=>btn(x,()=>push(x))));d.append(n)}return d}
+function draw(){const home=!cur;$('hi').hidden=$('below').hidden=!home;main.classList.toggle('home',home);$('ttl').textContent=cur?.title||'New chat';$('exp').hidden=!dl||!cur;
+ const T=cur?.turns||[],lu=T.findLastIndex(x=>x.role=='user');$('talk').replaceChildren(...T.map((t,i)=>t.role=='user'?mine_(t,!busy&&i==lu):answer(t,i==T.length-1)));$('log').scrollTop=cur?$('log').scrollHeight:0;side()}
+function side(){const q=$('find').value.trim().toLowerCase(),L=chats.filter(c=>!q||(c.title+' '+c.turns.map(t=>t.content).join(' ')).toLowerCase().includes(q)).sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||b.at-a.at);
+ $('chats').replaceChildren(...L.map(c=>{const d=el('div',null,'c'),h=el('div'),t=btn((c.pin?'Pinned: ':'')+c.title,()=>{if(busy)busy.abort();cur=c;menu(false);draw()});t.className='t';d.dataset.on=c===cur;d.dataset.id=c.id;
+  const m=btn('More',()=>{const o=d.querySelector('.o');if(o){o.remove();return}const w=el('div',null,'o');w.append(btn(c.pin?'Unpin':'Pin',()=>{c.pin=!c.pin;store(c);side()}),btn('Rename',()=>{const i=el('input');i.value=c.title;i.maxLength=60;i.setAttribute('aria-label','New name');let end=false;const ok=()=>{if(end)return;end=true;const v=i.value.trim();if(v){c.title=v;store(c)}draw()};i.onkeydown=e=>{if(e.key=='Enter')ok();if(e.key=='Escape'){end=true;side()}};i.onblur=ok;w.replaceChildren(i);i.focus();i.select()}),btn('Delete',b=>{if(b.textContent=='Delete'){b.textContent='Sure?';return}if(busy&&c===cur)busy.abort();drop(c);if(cur===c)cur=null;draw()}));d.append(w)},'Options for '+c.title);m.className='m';h.append(t,m);d.append(h);return d}));
+ if(!L.length)$('chats').append(el('p',q?'No chats match.':'Your chats will appear here.','m'))}
+function drop(c){c.gone=true;chats=chats.filter(x=>x!==c);if(root)saving=saving.then(()=>db.doc(root+'/'+c.id).delete()).catch(()=>$('save').textContent='That chat could not be deleted. Reload and try again.')}
+const slim=c=>{let room=200000;const turns=c.turns.slice(-80).map(({files,...t})=>({...t}));for(const t of [...turns].reverse())if(t.docs)t.docs=t.docs.map(f=>{const text=f.text.slice(0,Math.max(0,room));room-=text.length;return{name:f.name,text}});return JSON.parse(JSON.stringify({title:c.title,at:c.at,mode:c.mode||'any',pin:!!c.pin,turns}))};
+function store(c){if(!root||!c)return;saving=saving.then(()=>c.gone?0:db.doc(root+'/'+c.id).set(slim(c))).then(()=>$('save').textContent='Chats are saved on this device.',()=>$('save').textContent='Chats cannot be saved in this browser. Use Copy to keep an answer.')}
+function profile(){if(!root||!touched)return;touched=false;const v={...about,who};saving=saving.then(()=>db.doc(root+'/profile').set(v)).then(()=>$('as').textContent='Saved on this device. Leave out ID, bank and phone numbers.',()=>{touched=true;$('as').textContent='This was not saved, but it works until you close the page.'})}
+const menu=o=>{$('side').classList.toggle('open',o);$('shut').hidden=!o};
+
+// ---------- asking ----------
+const bytes=s=>new TextEncoder().encode(s).length;
+const full=t=>t.content+(t.photos?`\n[${t.photos} photo(s) were attached to this message.]`:'')+(t.docs||[]).map(f=>`\n\n<file name="${f.name.replace(/[<>"\n]/g,' ')}">\n${f.text}\n</file>`).join('');
+async function ask(){const c=cur,ctl=busy=new AbortController,q=c.turns.at(-1),im=q.files||[];$('go').textContent='Stop';draw();
+ const box=el('div',null,'a'),st=el('p','','note'),b=el('div'),t0=Date.now(),label=web&&!im.length?'Searching and thinking':deep?'Thinking deeply':'Thinking',tick=()=>st.textContent=`${label}… ${Math.round((Date.now()-t0)/1000)} s`;tick();const clock=setInterval(tick,1000);box.append(b,st);$('talk').append(box);$('log').scrollTop=1e9;
+ let h=c.turns.map(t=>({role:t.role,content:full(t)})).slice(-40),size=h.reduce((n,t)=>n+bytes(t.content),0);while(h.length>1&&size>200000)size-=bytes(h.shift().content);
+ const t={role:'assistant',content:''};
+ try{if(!sample)throw{code:'none'};if(navigator.onLine===false)throw{code:'offline'};
+  const r=await sample(h,{kind:c.mode,about:about[c.mode]||'',deep,signal:ctl.signal,...(im.length?{images:im}:web?{webSearch:true}:{}),onText:({text})=>{clearInterval(clock);st.textContent='';const s=$('log'),end=s.scrollHeight-s.scrollTop-s.clientHeight<90;md(b,cutNext(text,true).text,false);if(end)s.scrollTop=1e9}});
+  const p=cutNext(r.text);t.content=p.text||r.text;if(p.next.length&&!r.truncated)t.next=p.next;if(r.truncated)t.note='This answer was cut short. Ask Sapiora to continue.';if(r.sources?.length)t.sources=r.sources.slice(0,10).map(x=>({url:String(x.url),title:String(x.title||x.url)}))}
+ catch(e){t.content=cutNext(e.text||'').text;t.note=e.code=='offline'?'You seem to be offline. Check your connection and try again.':ERR[e.code]||'Something went wrong. Nothing is lost: press Try again.'}
+ clearInterval(clock);if(t.content){c.turns.push(t);c.at=Date.now();store(c)}if(busy===ctl){busy=null;$('go').textContent='Send'}
+ if(cur===c){draw();if(!t.content){const d=el('div',null,'act');d.append(btn('Try again',()=>{if(!busy)ask()}));$('talk').append(el('p',t.note,'note'),d);$('log').scrollTop=1e9}}else side()}
+function push(m,add={}){if(busy)return;if(!cur){cur={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:m.slice(0,60),at:0,mode:who,turns:[]};chats.push(cur)}cur.turns.push({role:'user',content:m,...add});cur.at=Date.now();store(cur);ask()}
+function send(){if(busy){busy.abort();return}if(reading){$('tip').textContent='Still reading your file. One moment.';return}
+ const pics=files.filter(f=>f.pic).map(f=>f.pic),docs=files.filter(f=>!f.pic).map(({name,text})=>({name,text})),m=$('msg').value.trim()||(docs.length?'Summarise this file':pics.length?'Explain this photo':'');if(!m)return;if(hear)mic.stop();
+ $('msg').value='';files=[];thumbs();grow();$('tip').textContent=TIP;push(m,{...(pics.length?{photos:pics.length,files:pics}:{}),...(docs.length?{docs}:{})})}
+
+// ---------- files, photos, voice ----------
+function grow(){const m=$('msg');m.style.height='52px';m.style.height=Math.min(m.scrollHeight,200)+'px'}
+function thumbs(){$('pics').replaceChildren(...files.map((f,i)=>{const b=btn(null,()=>{files.splice(i,1);thumbs()},'Remove '+f.name);if(f.pic){const g=el('img'),u=URL.createObjectURL(f.pic);g.alt='';g.onload=()=>URL.revokeObjectURL(u);g.src=u;b.append(g)}else b.append(el('span',f.name));b.append('Remove');return b}))}
+let reading=0,pdfLib;
+const script=(src,integrity)=>new Promise((ok,no)=>{const s=el('script');Object.assign(s,{src,integrity,crossOrigin:'anonymous',onload:ok,onerror:no});document.head.append(s)});
+const PDF='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+async function pdfText(f){pdfLib??=script(PDF+'pdf.min.js','sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==').then(()=>script(PDF+'pdf.worker.min.js','sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw=='));try{await pdfLib}catch(e){pdfLib=null;throw e}
+ const d=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;let o='';for(let i=1;i<=d.numPages&&o.length<MAXT;i++){const c=await(await d.getPage(i)).getTextContent();o+=`[Page ${i}]\n`+c.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')+'\n'}return o.replace(/\[Page \d+\]\s*/g,'').trim()?o:''}
+const MAXT=60000,TEXT=/\.(txt|md|csv|tsv|json|html?|css|jsx?|tsx?|py|java|c|cpp|h|cs|go|rs|rb|php|sql|sh|ya?ml|xml|log|ini|srt)$/i;
+async function take(l){let msg='';for(const f of [...l]){const pic=/^image\/(jpeg|png|webp|gif)$/.test(f.type),pdf=/\.pdf$/i.test(f.name)||f.type=='application/pdf';
+  if(files.length>=4){msg='You can add up to 4 files at a time.';break}
+  if(pic){if(!canPics)msg='Photos are not available here.';else if(files.filter(x=>x.pic).length>=canPics)msg=`You can add up to ${canPics} photos.`;else files.push({pic:f,name:f.name||'photo'});continue}
+  if(!pdf&&!TEXT.test(f.name)){msg=`${f.name} can't be read. Use a photo, PDF, text, CSV or code file.`;continue}
+  if(f.size>25e6){msg=`${f.name} is too big. The limit is 25 MB.`;continue}
+  reading++;$('tip').textContent=`Reading ${f.name}…`;try{const s=pdf?await pdfText(f):await f.text();if(!s.trim())msg=pdf?`${f.name} has no readable text. It may be a scan, so add photos of the pages.`:`${f.name} is empty.`;else{files.push({name:f.name,text:s.slice(0,MAXT)});if(s.length>MAXT)msg=`${f.name} is long, so only the first part will be used.`}}catch{msg=`${f.name} could not be read. It may be locked or damaged.`}reading--}
+ $('tip').textContent=msg||TIP;thumbs()}
+$('pic').onclick=()=>$('file').click();$('file').onchange=()=>{const l=[...$('file').files];$('file').value='';take(l)};
+$('msg').addEventListener('input',grow);$('msg').addEventListener('paste',e=>{const f=[...e.clipboardData.files];if(f.length){e.preventDefault();take(f)}});
+for(const k of['dragover','dragleave','drop'])main.addEventListener(k,e=>{if(![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();$('box').classList.toggle('drop',k=='dragover');if(k=='drop')take(e.dataTransfer.files)});
+$('mic').onclick=()=>{if(hear){mic.stop();return}mic.start().catch(e=>{if(e?.code=='not_granted')$('mic').hidden=true;$('tip').textContent='Voice typing did not start. You can keep typing.'})};
+
+// ---------- controls ----------
+function face(){const m=MODE[who];for(const b of $('who').children)b.setAttribute('aria-pressed',b.dataset.w==who);$('h').textContent=m.h;$('al').textContent=m.al;$('about').placeholder=m.ph;if($('about').value!==about[who])$('about').value=about[who];$('eg').replaceChildren(...m.eg.map(x=>btn(x,()=>push(x))))}
+const flag=(id,on)=>$(id).setAttribute('aria-pressed',on),keep=()=>{try{localStorage.setItem('sg',JSON.stringify({web,deep}))}catch{}};
+try{const p=JSON.parse(localStorage.getItem('sg'));web=!!p?.web;deep=!!p?.deep}catch{}flag('web',web);flag('deep',deep);
+$('web').onclick=()=>{web=!web;flag('web',web);keep();$('tip').textContent=web?'Search is on: answers use the web and show sources. It takes longer.':TIP};
+$('deep').onclick=()=>{deep=!deep;flag('deep',deep);keep();$('tip').textContent=deep?'Think is on: better for hard questions. It takes longer.':TIP};
+$('who').onclick=e=>{const b=e.target.closest('button');if(b){who=b.dataset.w;touched=true;face();profile()}};
+$('about').addEventListener('input',()=>{about[who]=$('about').value;edited.add(who);touched=true});$('about').addEventListener('change',profile);
+$('f').addEventListener('submit',e=>{e.preventDefault();send()});$('msg').addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(hover:hover)').matches){e.preventDefault();if(!busy)send()}});
+$('add').onclick=()=>{if(busy)busy.abort();cur=null;menu(false);face();draw();$('msg').focus()};$('menu').onclick=()=>menu(true);$('shut').onclick=()=>menu(false);$('find').addEventListener('input',side);
+$('say').onclick=()=>{$('fout').textContent='';$('fd').showModal()};$('fdx').onclick=()=>$('fd').close();$('fgo').onclick=async()=>{const text=$('ft').value.trim();if(!text)return;try{await sendNote({at:Date.now(),good:false,why:'General',text});$('ft').value='';$('fout').textContent='Thank you. Your feedback was sent.'}catch{$('fout').textContent='It could not be sent. Check your connection and try again.'}};
+$('info').onclick=()=>$('pl').showModal();$('plx').onclick=()=>$('pl').close();$('runx').onclick=()=>$('run').close();$('run').addEventListener('close',()=>$('stage').replaceChildren());
+$('exp').onclick=async()=>{const b=$('exp'),c=cur;try{await dl.save({filename:(c.title.replace(/[^\p{L}\p{M}\p{N} -]/gu,'').trim().slice(0,50)||'chat')+'.md',data:`# ${c.title}\n\n`+c.turns.map(t=>`**${t.role=='user'?'You':'Sapiora'}:**\n\n${t.content}${t.sources?.length?'\n\nSources:\n'+t.sources.map(s=>'- '+s.url).join('\n'):''}`).join('\n\n---\n\n')});flash(b,'Saved')}catch(e){if(e?.code!='declined')flash(b,'Not available')}};
+
+// ---------- the eye ----------
+{let s='';for(let i=0;i<=16;i++){const a=Math.PI*(1.08+i*.0525),x=380,y=150;s+=`<path d="M${x+Math.cos(a)*200} ${y+Math.sin(a)*112}L${x+Math.cos(a)*(i%2?262:300)} ${y+Math.sin(a)*(i%2?132:148)}" stroke="var(--on)" stroke-width="7" stroke-linecap="round"/>`}
+$('eye').innerHTML=s+`<path d="M190 138Q380 -12 570 138Q380 288 190 138Z" fill="#fff" stroke="var(--on)" stroke-width="8" stroke-linejoin="round"/><circle cx="380" cy="136" r="56" fill="#e5391b"/><circle cx="380" cy="136" r="38" fill="#ffd21f"/><circle cx="380" cy="136" r="21" fill="#141414"/><circle cx="391" cy="125" r="7" fill="#fff"/>`}
+
+// ---------- start ----------
+$('tip').textContent=TIP;
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({msg:$('msg').value,cur:cur&&{id:cur.id,...slim(cur)},who,about:{...about},edited:[...edited],touched}));
+function start(d){d=d||{};if(d.msg&&!$('msg').value)$('msg').value=d.msg;if(d.cur&&!cur){cur=d.cur;chats.push(cur)}if(d.who in MODE)who=d.who;if(d.about&&d.touched){for(const k of d.edited||[])if(k in about){about[k]=String(d.about[k]||'');edited.add(k)}touched=true}face();draw();grow()}
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+use('sample').then(async s=>{sample=s;const l=await s?.limits?.().catch(()=>null);$('web').hidden=!l?.webSearch;if(!l?.webSearch)web=false;canPics=Math.min(4,l?.images?.maxCount||0);$('file').accept=(canPics?'image/jpeg,image/png,image/webp,image/gif,':'')+'.pdf,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.java,.c,.cpp,.sql,.xml,.yml,.log'});
+use('tts').then(t=>{tts=t;if(t&&cur&&!busy)draw()});use('downloads').then(d=>{dl=d;$('exp').hidden=!d||!cur});
+use('dictation').then(d=>{mic=d;if(!d)return;$('mic').hidden=false;d.onFinal(({text})=>{const m=$('msg');m.value=(m.value.trimEnd()+' '+text.trim()).trimStart();$('tip').textContent='Listening…';grow()});d.onPartial(({text})=>$('tip').textContent=text||'Listening…');d.onState(({state})=>{hear=state=='listening';$('mic').textContent=hear?'Stop mic':'Speak';flag('mic',hear);$('tip').textContent=hear?'Listening…':TIP})});
+(async()=>{$('save').textContent='Loading saved chats…';const T=setTimeout(()=>$('save').textContent='Saved chats are taking a while. You can start a new one.',10000);
+ try{const[d,u]=await Promise.all([use('db'),use('user')]);uid=d&&u&&await u.id();if(!uid)throw 0;const r='data/users/'+uid,s=await d.collection(r).get();db=d;root=r;
+  const pf=s.docs.find(x=>x.id=='profile')?.data();if(pf){for(const k in about)if(!edited.has(k))about[k]=String(pf[k]||'');if(!cur&&!touched&&pf.who in MODE)who=pf.who;face()}profile();
+  const early=chats.slice();for(const x of s.docs){const v=x.data();if(v&&Array.isArray(v.turns)&&!chats.some(c=>c.id==x.id))chats.push({id:x.id,title:String(v.title||'Chat'),at:+v.at||0,pin:!!v.pin,mode:v.mode in MODE?v.mode:'any',turns:v.turns.map(t=>({...t}))})}early.forEach(store);$('save').textContent='Chats are saved on this device.';side()}
+ catch{$('save').textContent='Chats cannot be saved in this browser. Use Copy to keep an answer.'}clearTimeout(T)})()
+}

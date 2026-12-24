@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.sapiora'
+    compileSdk 36
+    defaultConfig {
+        applicationId sapioraAppId
+        minSdk 24
+        targetSdk 36
+        versionCode sapioraVersion.toInteger()
+        versionName "1.${sapioraVersion}"
+        manifestPlaceholders = [host: sapioraHost]
+        resValue 'string', 'site_link', """[{\\"relation\\":[\\"delegate_permission/common.handle_all_urls\\"],\\"target\\":{\\"namespace\\":\\"web\\",\\"site\\":\\"https://${sapioraHost}\\"}}]"""
+    }
+    signingConfigs {
+        release {
+            if (System.getenv('KEYSTORE_FILE')) {
+                storeFile file(System.getenv('KEYSTORE_FILE'))
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS') ?: 'sapiora'
+                keyPassword System.getenv('KEY_PASSWORD') ?: System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes { release { if (System.getenv('KEYSTORE_FILE')) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+tasks.configureEach { t ->
+    if (t.name.startsWith('preRelease')) t.doFirst {
+        if (sapioraHost.endsWith('example.com')) throw new GradleException('Set sapioraHost in gradle.properties to your real web address first.')
+    }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }
