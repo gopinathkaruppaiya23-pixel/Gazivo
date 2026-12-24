@@ -67,6 +67,33 @@ Voice typing is handled by the phone or browser; our server never gets the audio
 
     Select text on any page or email, right-click, and ask Sapiora to explain it, summarise it, translate it or write a reply.
 
+**Description**
+
+    Ask Sapiora about any text you can select in Chrome, including emails.
+
+    Select the text, right-click, and choose Sapiora:
+    - Explain this simply
+    - Summarise this
+    - Write a reply to this
+    - Translate this
+    - Ask something else about this
+
+    You see the text first and can change it. Press the button to copy it and open Sapiora, then paste and press Send. You can also type "sapiora" and a question in the address bar.
+
+    PRIVATE BY DESIGN
+    The extension asks for no access to your websites, tabs or history. It handles only the text you select, when you ask.
+
+    GOOD TO KNOW
+    You need a Claude account. Answers are written by Claude, an AI made by Anthropic, and can be wrong. Sapiora is an independent app and isn't made by Anthropic or Google.
+
+**Category**: Productivity > Tools. **Language**: English
+
+**Images**, in `store/chrome/`: `screenshot-1.png`, `screenshot-2.png` and `promo-440x280.png` (small promo tile). The store icon is `extension/icon-128.png`.
+
+**Privacy policy**: https://github.com/gopinathkaruppaiya23-pixel/sapiora/blob/main/extension/PRIVACY.md
+
+**Remote code**: No, I am not using remote code.
+
 **Single purpose**: send text the person selects to Sapiora when they ask.
 
 **Why it needs contextMenus**: to add the Sapiora choices to the right-click menu. It asks for no access to websites, tabs or history.
