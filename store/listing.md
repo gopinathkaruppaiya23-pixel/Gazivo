@@ -84,7 +84,7 @@ Voice typing is handled by the phone or browser; our server never gets the audio
     The extension asks for no access to your websites, tabs or history. It handles only the text you select, when you ask.
 
     GOOD TO KNOW
-    You need a Claude account. Answers are written by Claude, an AI made by Anthropic, and can be wrong. Sapiora is an independent app and isn't made by Anthropic or Google.
+    Sapiora was founded by Narendran, its CEO. You need a Claude account. Answers are written by Claude, an AI made by Anthropic, and can be wrong. Sapiora is an independent app and isn't made by Anthropic or Google.
 
 **Category**: Productivity > Tools. **Language**: English
 

@@ -1,5 +1,7 @@
 # Sapiora
 
+Founder and CEO: **Narendran**
+
 A website, an installable web app and an Android app, all running from one small server. Answers come from Claude through the Anthropic API.
 
 | Part | Where |
@@ -24,7 +26,7 @@ Open http://localhost:3000
 ## 2. Put it on the internet
 1. In the Claude Console (platform.claude.com), add credit, create an API key and **set a monthly spend limit**. That limit is your real safety net; `DAILY_BUDGET_USD` is the second one.
 2. Put this folder in a private GitHub repository.
-3. On Render, choose **New > Blueprint** and pick the repository; `render.yaml` fills in the rest and asks for your key, name and email. On any other host that runs Docker or Node.js, create a web service and add the settings from `.env.example`.
+3. On Render, choose **New > Blueprint** and pick the repository; `render.yaml` fills in the rest and asks for your key and contact email. On any other host that runs Docker or Node.js, create a web service and add the settings from `.env.example`.
 4. Open `/healthz` to check that it runs, then `/privacy` to check your contact details.
 
 Feedback and today's spending are kept in `DATA_DIR`. Without a permanent disk they are lost when the host restarts, and the daily budget starts again.

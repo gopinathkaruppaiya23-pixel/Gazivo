@@ -2,6 +2,8 @@
 
 Last updated: 24 December 2026
 
+**Who runs it.** Sapiora is run by Narendran, its founder and CEO.
+
 **What it does.** The extension adds Sapiora choices to the right-click menu for text you select.
 
 **What it handles.** Only the text you select, or type in the address bar after the word "sapiora", and only when you choose a Sapiora action. It can't read your emails, pages, tabs or browsing history.
