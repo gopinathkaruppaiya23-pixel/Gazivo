@@ -1,0 +1,15 @@
+// Opens Sapiora with the chosen text in the message box. Nothing is sent until the person presses Send there.
+// The text travels after the # in the address, which browsers never send to the server.
+import {SITE} from './config.js';
+const ASK={
+ explain:['Explain this simply','Explain this in simple words:'],
+ short:['Summarise this','Summarise this in a few short points:'],
+ reply:['Write a reply to this','Write a polite, short reply to this message. Ask me first if you need a fact you do not have:'],
+ translate:['Translate this','Translate this. Ask me which language if it is not clear:'],
+ ask:['Ask something else about this','']};
+const open=t=>chrome.tabs.create({url:SITE+'/app'+(t?'#ask='+encodeURIComponent(t):'')});
+chrome.runtime.onInstalled.addListener(()=>chrome.contextMenus.removeAll(()=>{chrome.contextMenus.create({id:'sapiora',title:'Sapiora',contexts:['selection']});for(const[id,[title]]of Object.entries(ASK))chrome.contextMenus.create({id,parentId:'sapiora',title,contexts:['selection']})}));
+chrome.contextMenus.onClicked.addListener(i=>{const a=ASK[i.menuItemId],text=(i.selectionText||'').trim().slice(0,15000);if(a&&text)open(a[1]?`${a[1]}\n\n"""\n${text}\n"""`:`\n\n"""\n${text}\n"""`)});
+chrome.action.onClicked.addListener(()=>open());
+chrome.omnibox.setDefaultSuggestion({description:'Ask Sapiora: %s'});
+chrome.omnibox.onInputEntered.addListener(t=>open(t));

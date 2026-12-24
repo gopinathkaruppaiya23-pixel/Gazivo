@@ -55,9 +55,23 @@ Data is encrypted in transit. There are no accounts. People can ask for feedback
 | Photos | Yes, optional | App functionality | Same |
 | Files and documents | Yes, optional | App functionality | Text only for PDFs; same |
 | Feedback and reports | Yes, optional | App functionality, analytics | Stored by our server |
+| User IDs | Yes, optional | Fraud prevention, security | Only if someone signs in with Google: a coded ID, no name or email |
 | Device or other IDs | Yes, required | Fraud prevention, security | A random cookie ID, for daily limits |
 
 Voice typing is handled by the phone or browser; our server never gets the audio. If you add ads, accounts or analytics later, update this and the privacy policy.
+
+## Chrome Web Store
+**Name**: Sapiora: Ask AI about any text
+
+**Summary** (132 at most)
+
+    Select text on any page or email, right-click, and ask Sapiora to explain it, summarise it, translate it or write a reply.
+
+**Single purpose**: send text the person selects to Sapiora when they ask.
+
+**Why it needs contextMenus**: to add the Sapiora choices to the right-click menu. It asks for no access to websites, tabs or history.
+
+**Data use**: website content, only the text the person selects and only when they choose a Sapiora menu item. Not sold, and not used for anything else.
 
 ## Before you apply
 - Move the website to a plan that doesn't sleep and has a permanent disk. Reviewers may leave if it takes a minute to open, and reports must not be lost.

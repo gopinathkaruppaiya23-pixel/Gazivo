@@ -48,6 +48,12 @@ Do this after step 2, because the app opens your website.
 ## 6. Google Play listing
 Everything to paste or upload is in `store/`.
 
+## 7. Sign in with Google (optional)
+In Google Cloud Console, set up the consent screen, then create an OAuth client of type **Web application**. Add your site address (no path) under **Authorized JavaScript origins**. Put the client ID in `GOOGLE_CLIENT_ID`. No client secret is needed. People can still use Sapiora without signing in.
+
+## 8. Chrome extension
+Set your address in `extension/config.js`. To try it, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the `extension` folder. To publish it, zip the contents of that folder and upload it to the Chrome Web Store. Listing text is in `store/listing.md`.
+
 ## Costs
 People choose a version at the top of the app. Prices per million tokens (input / output), December 2026:
 

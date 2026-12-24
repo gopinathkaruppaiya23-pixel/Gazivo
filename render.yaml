@@ -19,6 +19,9 @@ services:
         generateValue: true
       - key: COOKIE_SECRET
         generateValue: true
+      # Optional: turns on Sign in with Google
+      - key: GOOGLE_CLIENT_ID
+        sync: false
       # Optional: the code Google Search Console gives you (HTML tag method, only the content part)
       - key: GOOGLE_SITE_VERIFICATION
         sync: false

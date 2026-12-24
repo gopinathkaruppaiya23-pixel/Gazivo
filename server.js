@@ -1,6 +1,7 @@
 // Sapiora server: serves the app, keeps the API key secret, streams answers and enforces spending limits.
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {fileURLToPath} from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
+import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {rules} from './prompts.js';
 const here=path.dirname(fileURLToPath(import.meta.url)),env=process.env,num=(k,d)=>{const v=env[k]===undefined||env[k]===''?d:Number(env[k]);if(!Number.isFinite(v)||v<0)throw new Error(`${k} must be a number`);return v};
 const BUDGET=num('DAILY_BUDGET_USD',1),MAX_OUT=num('MAX_TOKENS',12000),HOPS=num('PROXY_HOPS',0),DATA=env.DATA_DIR||path.join(here,'data');
@@ -31,6 +32,15 @@ const https=req=>req.headers['x-forwarded-proto']==='https'||!!req.socket.encryp
 // Addresses are only ever kept as a keyed hash that changes daily.
 function network(req){if(env.IP_HEADER){const v=String(req.headers[env.IP_HEADER.toLowerCase()]||'').trim();return v?'n'+mac(day()+v):null}const x=String(req.headers['x-forwarded-for']||'').split(',').map(s=>s.trim()).filter(Boolean);if(x.length&&!HOPS)return null;return'n'+mac(day()+(HOPS?x.at(-HOPS)||'':req.socket.remoteAddress))}
 
+// ---------- Sign in with Google (optional) ----------
+// Only a keyed hash of the Google account number is kept, in the visitor's own cookie. No name, email or password is stored.
+const GID=(env.GOOGLE_CLIENT_ID||'').trim(),MORE=num('SIGNED_IN_MULTIPLIER',2),GOOGLE=GID&&createRemoteJWKSet(new URL(env.GOOGLE_KEYS_URL||'https://www.googleapis.com/oauth2/v3/certs'));
+function account(req){const m=GID&&/(?:^|; )acc=(G[\w-]{19})\.([\w-]{32})/.exec(req.headers.cookie||'');return m&&crypto.timingSafeEqual(Buffer.from(mac('acc'+m[1])),Buffer.from(m[2]))?m[1]:null}
+const person=(req,res)=>account(req)||device(req,res),allowed=(req,t)=>Math.floor(t.limit*(account(req)?MORE:1));
+const setAcc=(req,res,v,age)=>res.appendHeader('set-cookie',`acc=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${https(req)?'; Secure':''}`);
+async function signin(req,res){const b=await body(req,8000);if(!GID)throw fail(404,'not_found');const id=device(req,res);let sub;try{const{payload:p}=await jwtVerify(String(b.credential||''),GOOGLE,{issuer:['https://accounts.google.com','accounts.google.com'],audience:GID,algorithms:['RS256'],requiredClaims:['exp','sub','nonce'],maxTokenAge:'10m'});if(p.nonce!==mac('nonce'+id))throw 0;sub=p.sub}catch{throw fail(401,'signin_failed')}
+ const a='G'+mac('google'+sub).slice(0,19);setAcc(req,res,`${a}.${mac('acc'+a)}`,2592000);json(res,200,{ok:true})}
+
 // ---------- answering ----------
 const fail=(status,code)=>Object.assign(new Error(code),{status,code});
 let reading=0; // large uploads are read a few at a time, so they can't use up the memory
@@ -41,8 +51,8 @@ function clean(b){const m=b?.messages;if(!Array.isArray(m)||!m.length||m.length>
  const im=Array.isArray(b.images)?b.images:[];if(im.length>4||im.some(x=>typeof x!=='string'||x.length>3e6||!/^[A-Za-z0-9+/]+=*$/.test(x)))throw fail(400,'image_rejected');
  if(im.length)out.at(-1).content=[...im.map(data=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data}})),{type:'text',text:out.at(-1).content}];return out}
 const upstream=e=>e instanceof Anthropic.APIUserAbortError?'cancelled':e instanceof Anthropic.RateLimitError?'busy':e instanceof Anthropic.AuthenticationError||e instanceof Anthropic.PermissionDeniedError?'upstream_error':e instanceof Anthropic.BadRequestError?'invalid_request':e instanceof Anthropic.APIError&&e.status===529?'busy':'upstream_error';
-async function chat(req,res){if(active>=30)throw fail(503,'busy');const b=await body(req,13e6),messages=clean(b),id=device(req,res),net=network(req),deep=b.deep===true,web=b.web===true,tier=Object.hasOwn(TIERS,b.tier)&&TIERS[b.tier].limit?b.tier:OPEN[0][0],T=TIERS[tier],mine=id+':'+tier,ours=net&&net+':'+tier;roll();
- if((use.count[mine]||0)>=T.limit||(ours&&(use.count[ours]||0)>=T.limit*5))throw fail(429,'rate_limited');if(active>=30)throw fail(503,'busy');
+async function chat(req,res){if(active>=30)throw fail(503,'busy');const b=await body(req,13e6),messages=clean(b),acc=account(req),id=person(req,res),net=acc?null:network(req),deep=b.deep===true,web=b.web===true,tier=Object.hasOwn(TIERS,b.tier)&&TIERS[b.tier].limit?b.tier:OPEN[0][0],T=TIERS[tier],limit=allowed(req,T),mine=id+':'+tier,ours=net&&net+':'+tier;roll();
+ if((use.count[mine]||0)>=limit||(ours&&(use.count[ours]||0)>=T.limit*5))throw fail(429,'rate_limited');if(active>=30)throw fail(503,'busy');
  // hold the most this answer could cost, so many answers at once can't pass the budget
  const max=deep?MAX_OUT*2:MAX_OUT,size=JSON.stringify(b.messages).length/2,hold=(size*rate(T,size)[0]*1.25+max*rate(T,size)[1])/1e6+(web?.15:0);if(use.spent+held+hold>BUDGET)throw fail(503,'budget');
  held+=hold;active++;use.count[mine]=(use.count[mine]||0)+1;if(ours)use.count[ours]=(use.count[ours]||0)+1;let spent=0,shown=false;
@@ -57,7 +67,7 @@ async function chat(req,res){if(active>=30)throw fail(503,'busy');const b=await 
    spent+=cost(T,msg.usage,msg.model);
    for(const k of msg.content){if(k.type==='text')for(const c of k.citations||[])if(c.url)cites.set(c.url,c.title||c.url);if(k.type==='web_search_tool_result'&&Array.isArray(k.content))for(const r of k.content)if(r.url)found.set(r.url,r.title||r.url)}
    if(msg.stop_reason!=='pause_turn')break;messages.push({role:'assistant',content:msg.content});container=msg.container?.id||container}
-  if(msg.stop_reason==='refusal')send({code:'refused'});else send({done:1,left:Math.max(0,T.limit-use.count[mine]),truncated:msg.stop_reason==='max_tokens'||msg.stop_reason==='pause_turn',sources:[...(cites.size?cites:found)].slice(0,8).map(([url,title])=>({url,title}))})}
+  if(msg.stop_reason==='refusal')send({code:'refused'});else send({done:1,left:Math.max(0,limit-use.count[mine]),truncated:msg.stop_reason==='max_tokens'||msg.stop_reason==='pause_turn',sources:[...(cites.size?cites:found)].slice(0,8).map(([url,title])=>({url,title}))})}
  catch(e){const code=upstream(e);if(code!=='cancelled')console.error(new Date().toISOString(),'answer failed:',e?.status||'',e?.name,code==='upstream_error'||code==='invalid_request'?e?.message:'');if(!shown&&code!=='cancelled'&&!spent){use.count[mine]--;if(ours)use.count[ours]--}send({code})}
  finally{clearInterval(beat);held-=hold;active--;roll();use.spent+=spent;saveUse();res.end()}}
 
@@ -77,21 +87,25 @@ const FILES=new Map(fs.readdirSync(path.join(here,'public')).map(f=>['/'+f,path.
 const HOME=fs.readFileSync(path.join(here,'public/home.html'),'utf8');
 const ld=u=>JSON.stringify({'@context':'https://schema.org','@graph':[{'@type':'Organization','@id':u+'/#org',name:'Sapiora',url:u+'/',logo:u+'/icon-512.png',...(FOUNDER?{founder:{'@type':'Person',name:FOUNDER,jobTitle:'Founder and CEO'}}:{})},{'@type':'WebSite',name:'Sapiora',url:u+'/',publisher:{'@id':u+'/#org'}},{'@type':'WebApplication',name:'Sapiora',url:u+'/app',applicationCategory:'ProductivityApplication',operatingSystem:'Any',description:'An AI assistant that answers in any language, including Tamil and Tanglish.',publisher:{'@id':u+'/#org'},offers:{'@type':'Offer',price:'0',priceCurrency:'USD'}}]}).replace(/</g,'\\u003c');
 const site=req=>(env.SITE_URL||env.RENDER_EXTERNAL_URL||'').replace(/\/+$/,'')||(/^[\w.:-]+$/.test(req.headers.host||'')?`${https(req)?'https':'http'}://${req.headers.host}`:'');
-const CSP="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const g=x=>env.GOOGLE_CLIENT_ID?' https://accounts.google.com/gsi/'+x:'';
+const CSP=`default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/${g('client')}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com${g('style')}; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'${g('')}; worker-src 'self'; frame-src 'self'${g('')}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 const PREVIEW="sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; frame-ancestors 'self'";
 const privacy=()=>`<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sapiora privacy policy</title><style>body{font:17px/1.6 Arial,sans-serif;max-width:680px;margin:auto;padding:24px 18px;color:#141414;background:#fff}h1{line-height:1.1}</style><h1>Sapiora privacy policy</h1>
 <p>${FOUNDER?`Sapiora is run by ${esc(FOUNDER)}, its founder and CEO. `:''}${env.CONTACT_EMAIL?`Contact: ${esc(env.CONTACT_EMAIL)}.`:'<b>The owner has not added contact details yet.</b>'}</p>
 <h2>What we handle</h2><p><b>Messages, files and photos.</b> When you ask something, the chat, any text from files and any photos go through our server to Anthropic, whose AI, Claude, writes the answer. Our server doesn't store them. Anthropic keeps API data for a limited time under its own terms. If you use Search, search words are sent to a search provider.</p>
 <p><b>Saved chats.</b> They stay on your device. Delete a chat in the app, or clear the app's data to remove everything.</p>
 <p><b>Limits.</b> We use one necessary cookie with a random ID, and a coded form of your network address that can't be read back as the address, to count messages each day. These counts reset daily.</p>
+${GID?'<p><b>Sign in with Google.</b> This is optional. Google confirms your account to us, and we keep only a coded ID in a cookie on your device to count your daily answers. We do not store your name, email or photo. Sign out in the app to remove it.</p>':''}
 <p><b>Feedback.</b> If you send feedback, we store what you wrote, and the answer if you ticked the box, to improve Sapiora. Write to us to have it removed.</p>
 <p><b>Voice.</b> Voice typing and reading aloud use your browser's or phone's own service. We never receive the audio.</p>
+<p><b>Chrome extension.</b> It handles only the text you select, and only when you choose a Sapiora menu item. It puts that text in the message box; nothing is sent until you press Send.</p>
 <h2>What we don't do</h2><p>We don't show ads, sell data or track you across other sites.</p><h2>Age</h2><p>Sapiora is for people aged 18 and over.</p></html>`;
-const server=http.createServer(async(req,res)=>{res.setHeader('x-content-type-options','nosniff');res.setHeader('referrer-policy','no-referrer');res.setHeader('permissions-policy','camera=(), geolocation=(), payment=(), usb=(), microphone=(self)');res.setHeader('cross-origin-opener-policy','same-origin');if(https(req))res.setHeader('strict-transport-security','max-age=31536000');
+const server=http.createServer(async(req,res)=>{res.setHeader('x-content-type-options','nosniff');res.setHeader('referrer-policy','no-referrer');res.setHeader('permissions-policy','camera=(), geolocation=(), payment=(), usb=(), microphone=(self)');res.setHeader('cross-origin-opener-policy',GID?'same-origin-allow-popups':'same-origin');if(https(req))res.setHeader('strict-transport-security','max-age=31536000');
  try{let p;try{p=new URL('http://x'+req.url).pathname}catch{throw fail(400,'invalid_request')}
-  if(req.method==='POST'&&p==='/api/chat')return await chat(req,res);if(req.method==='POST'&&p==='/api/feedback')return await feedback(req,res);
+  if(req.method==='POST'&&p==='/api/chat')return await chat(req,res);if(req.method==='POST'&&p==='/api/signin')return await signin(req,res);if(req.method==='POST'&&p==='/api/signout'){await body(req,1000);setAcc(req,res,'',0);return json(res,200,{ok:true})}if(req.method==='POST'&&p==='/api/feedback')return await feedback(req,res);
   if(req.method!=='GET'&&req.method!=='HEAD')throw fail(405,'not_found');
-  if(p==='/api/versions'){const id=device(req,res);roll();return json(res,200,OPEN.map(([key,t])=>({key,name:t.name,limit:t.limit,left:Math.max(0,t.limit-(use.count[id+':'+key]||0))})))}
+  if(p==='/api/versions'){const id=person(req,res);roll();return json(res,200,OPEN.map(([key,t])=>({key,name:t.name,limit:allowed(req,t),left:Math.max(0,allowed(req,t)-(use.count[id+':'+key]||0))})))}
+  if(p==='/api/me'){const id=device(req,res);return json(res,200,{google:GID||null,nonce:GID?mac('nonce'+id):null,signedIn:!!account(req),more:MORE})}
   if(p==='/api/admin')return await admin(req,res);if(p==='/healthz')return json(res,200,{ok:true});
   if(p==='/'){const v={SITE:esc(site(req)),LD:ld(site(req)),VERIFY:env.GOOGLE_SITE_VERIFICATION?`<meta name="google-site-verification" content="${esc(env.GOOGLE_SITE_VERIFICATION)}">`:'',FOUNDER:FOUNDER?`<section class="boss"><h2>${esc(FOUNDER)}</h2><p>Founder and CEO of Sapiora</p></section>`:'',MADE:FOUNDER?`<h3>Who runs Sapiora?</h3><p>${esc(FOUNDER)} is its founder and CEO.</p>`:'',LIMIT:String(OPEN.reduce((n,[,t])=>n+t.limit,0)),VERSIONS:OPEN.map(([,t])=>`${t.name} (${t.limit} a day)`).join(', '),CONTACT:env.CONTACT_EMAIL?`<a href="mailto:${esc(env.CONTACT_EMAIL)}">${esc(env.CONTACT_EMAIL)}</a>`:''};res.writeHead(200,{'content-type':TYPES['.html'],'cache-control':'no-cache','content-security-policy':CSP});return res.end(HOME.replace(/\{\{(\w+)\}\}/g,(_,k)=>v[k]))}
   if(p==='/robots.txt'){res.writeHead(200,{'content-type':'text/plain'});return res.end(`User-agent: *\nDisallow: /api/\nSitemap: ${site(req)}/sitemap.xml\n`)}

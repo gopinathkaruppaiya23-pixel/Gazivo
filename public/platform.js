@@ -34,6 +34,13 @@ if(SR){let final=()=>{},part=()=>{},state=()=>{};const r=new SR();r.continuous=t
  dictation={start:()=>new Promise((a,b)=>{ok=a;no=b;r.start()}),stop:async()=>r.stop(),onFinal:f=>final=f,onPartial:f=>part=f,onState:f=>state=f}}
 const all={sample,db,user,tts,downloads,dictation};window.claude={use:async n=>all[n]||null};
 
+// Sign in with Google: Google's script loads only after someone asks to sign in.
+{const $=i=>document.getElementById(i),J={method:'POST',headers:{'content-type':'application/json'}};let me={};
+const load=async()=>{try{me=await(await fetch('/api/me')).json();$('gin').hidden=!me.google||me.signedIn;$('gout').hidden=!me.signedIn}catch{}};load();
+const script=()=>window.google?.accounts?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.append(s)});
+$('gin').onclick=async()=>{$('gerr').textContent='';$('gd').showModal();try{await script();google.accounts.id.initialize({client_id:me.google,nonce:me.nonce,callback:async({credential})=>{const r=await fetch('/api/signin',{...J,body:JSON.stringify({credential})}).catch(()=>null);if(!r?.ok){$('gerr').textContent='Sign-in did not work. Please try again.';return}$('gd').close();load();versions()}});$('gbtn').replaceChildren();google.accounts.id.renderButton($('gbtn'),{theme:'outline',size:'large',text:'signin_with'})}catch{$('gerr').textContent='Google sign-in could not be loaded. Check your connection or ad blocker.'}};
+$('gdx').onclick=()=>$('gd').close();$('gout').onclick=async()=>{await fetch('/api/signout',{...J,body:'{}'}).catch(()=>{});window.google?.accounts?.id.disableAutoSelect();load();versions()}}
+
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;const b=document.getElementById('inst');b.hidden=false;b.onclick=async()=>{b.hidden=true;ask.prompt()}});
 }

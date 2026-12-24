@@ -132,10 +132,14 @@ $('exp').onclick=async()=>{const b=$('exp'),c=cur;try{await dl.save({filename:(c
 $('eye').innerHTML=s+`<path d="M190 138Q380 -12 570 138Q380 288 190 138Z" fill="#fff" stroke="var(--on)" stroke-width="8" stroke-linejoin="round"/><circle cx="380" cy="136" r="56" fill="#e5391b"/><circle cx="380" cy="136" r="38" fill="#ffd21f"/><circle cx="380" cy="136" r="21" fill="#141414"/><circle cx="391" cy="125" r="7" fill="#fff"/>`}
 
 // ---------- start ----------
+// The Chrome extension opens /app#ask=text. The text is only put in the box: the person still presses Send.
+function fromLink(){const m=location.hash.match(/^#ask=(.+)/s);if(!m)return;history.replaceState(null,'',location.pathname);try{const t=decodeURIComponent(m[1]).slice(0,20000);if(cur&&!busy){cur=null;face();draw()}$('msg').value=t;grow();$('msg').focus()}catch{}}
+addEventListener('hashchange',fromLink);
 $('tip').textContent=TIP;
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({msg:$('msg').value,cur:cur&&{id:cur.id,...slim(cur)},who,about:{...about},edited:[...edited],touched}));
 function start(d){d=d||{};if(d.msg&&!$('msg').value)$('msg').value=d.msg;if(d.cur&&!cur){cur=d.cur;chats.push(cur)}if(d.who in MODE)who=d.who;if(d.about&&d.touched){for(const k of d.edited||[])if(k in about){about[k]=String(d.about[k]||'');edited.add(k)}touched=true}face();draw();grow()}
 if(hot?.ready)hot.ready(start);else start(hot?.data);
+fromLink();
 const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
 use('sample').then(async s=>{sample=s;const l=await s?.limits?.().catch(()=>null);$('web').hidden=!l?.webSearch;if(!l?.webSearch)web=false;canPics=Math.min(4,l?.images?.maxCount||0);$('file').accept=(canPics?'image/jpeg,image/png,image/webp,image/gif,':'')+'.pdf,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.java,.c,.cpp,.sql,.xml,.yml,.log'});
 use('tts').then(t=>{tts=t;if(t&&cur&&!busy)draw()});use('downloads').then(d=>{dl=d;$('exp').hidden=!d||!cur});
