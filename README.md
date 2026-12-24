@@ -16,7 +16,7 @@ A website, an installable web app and an Android app, all running from one small
 | Android project | `android/` |
 
 ## Free website (no server or key)
-`docs/` is a website whose buttons open Sapiora inside Claude. On GitHub, open **Settings > Pages**, choose **Deploy from a branch**, then `main` and `/docs`.
+`docs/` is a website whose buttons open Sapiora inside Claude. It is live at https://gopinathkaruppaiya23-pixel.github.io/sapiora/ from the `gh-pages` branch. After changing `docs/`, publish it with `git subtree push --prefix docs origin gh-pages`, or copy the files to that branch.
 
 ## 1. Run it on your computer
 Needs Node.js 20 or later.
