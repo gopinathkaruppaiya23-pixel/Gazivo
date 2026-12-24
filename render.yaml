@@ -1,0 +1,29 @@
+# Render reads this file to set Sapiora up. In Render: New > Blueprint, then choose this repository.
+services:
+  - type: web
+    name: sapiora
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /healthz
+    envVars:
+      # Render asks you for these three
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OWNER_NAME
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
+      # Render makes these two up; see them later under Environment
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: COOKIE_SECRET
+        generateValue: true
+      - key: DAILY_BUDGET_USD
+        value: "1"
+      - key: FAST_LIMIT
+        value: "20"
+      - key: BALANCED_LIMIT
+        value: "5"
+      - key: BEST_LIMIT
+        value: "3"
