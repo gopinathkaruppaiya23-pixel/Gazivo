@@ -7,15 +7,16 @@ services:
     region: singapore
     healthCheckPath: /healthz
     envVars:
-      # Render asks you for the free Gemini key and the contact email. OWNER_NAME is shown in the privacy policy.
+      # Render asks you for one thing: the free Gemini key. OWNER_NAME is shown in the privacy policy.
       # Later, under Environment, you can add ANTHROPIC_API_KEY (switches to Claude, paid), GOOGLE_CLIENT_ID (sign-in)
       # and GOOGLE_SITE_VERIFICATION (search).
       - key: GEMINI_API_KEY
         sync: false
       - key: OWNER_NAME
         value: Narendran
-      - key: CONTACT_EMAIL
-        sync: false
+      # Shown as the contact link. Add CONTACT_EMAIL under Environment to show an email instead
+      - key: CONTACT_URL
+        value: https://github.com/gopinathkaruppaiya23-pixel/Gazivo/issues
       # Render makes these two up; see them later under Environment
       - key: ADMIN_TOKEN
         generateValue: true

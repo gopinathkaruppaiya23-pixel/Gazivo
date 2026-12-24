@@ -27,7 +27,7 @@ Open http://localhost:3000
 
 ## 2. Put it on the internet, free
 1. Get a free Gemini key at https://aistudio.google.com/apikey. It needs a Google account and no card.
-2. Open the **Deploy to Render** button above, or in Render choose **New > Blueprint** and pick this repository. Fill in `GEMINI_API_KEY` and `CONTACT_EMAIL`.
+2. Open the **Deploy to Render** button above, or in Render choose **New > Blueprint** and pick this repository. Paste the key into `GEMINI_API_KEY`, the only box.
 3. Open `/app` on the address Render gives you.
 
 What the free setup means:
