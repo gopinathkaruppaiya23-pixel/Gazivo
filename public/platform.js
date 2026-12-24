@@ -43,7 +43,7 @@ const google_=async(box,err,done)=>{err.textContent='';try{await script();google
 $('gin').onclick=()=>{$('gd').showModal();google_($('gbtn'),$('gerr'),()=>$('gd').close())};
 // the welcome page: shown once, before the first question
 const enter=()=>{agreed=true;try{localStorage.setItem('gz-ok','1')}catch{}$('hello').close()};
-if(!agreed){$('hello').showModal();$('hello').addEventListener('cancel',e=>e.preventDefault());$('hg').classList.add('off');let asked=false;$('h18').onchange=()=>{const on=$('h18').checked;$('hs').disabled=!on;$('hg').classList.toggle('off',!on);if(on&&me.google&&!asked){asked=true;google_($('hg'),$('herr'),enter)}};$('hs').onclick=enter;addEventListener('load',()=>{if(window.gazivoEye)$('heye').innerHTML=window.gazivoEye()})}
+if(!agreed){$('hello').showModal();$('hello').addEventListener('cancel',e=>e.preventDefault());$('hg').classList.add('off');let asked=false;$('h18').onchange=()=>{const on=$('h18').checked;$('hs').disabled=!on;$('hg').classList.toggle('off',!on);if(on&&!asked){asked=true;info.then(m=>{if(m.google)google_($('hg'),$('herr'),enter)})}};$('hs').onclick=enter;addEventListener('load',()=>{if(window.gazivoEye)$('heye').innerHTML=window.gazivoEye()})}
 $('gdx').onclick=()=>$('gd').close();$('gout').onclick=async()=>{await fetch('/api/signout',{...J,body:'{}'}).catch(()=>{});window.google?.accounts?.id.disableAutoSelect();load();versions()}}
 
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
