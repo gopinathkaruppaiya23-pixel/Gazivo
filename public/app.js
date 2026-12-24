@@ -20,7 +20,7 @@ work:{h:'What’s on your desk today?',al:'About your work',ph:'Such as: HR exec
  eg:['Write a work email','Turn my notes into meeting minutes','Give me an Excel formula','Summarise a report or PDF','Prepare my presentation']},
 biz:{h:'What does your business need today?',al:'About your business',ph:'Such as: Sri Sai Tailoring, Velachery, blouse stitching from ₹500, ready in 4 days, closed on Sunday',
  eg:['Reply to a customer message','Write an offer for my customers','Reply to a bad review','Work out my selling price and profit','Make an offer poster for my shop','Show my sales as a chart']},
-sci:{h:'What shall we solve?',al:'About your studies',ph:'Such as: Class 12 physics and maths, preparing for engineering entrance',
+sci:{h:'What shall we solve?',al:'About your studies',ph:'Such as: first-year engineering, I find physics and calculus hard',
  eg:['Solve a maths problem step by step','Explain a physics idea','Balance a chemical equation','Draw the graph of a function','Quiz me on science']},
 res:{h:'What shall we look into?',al:'About your research',ph:'Such as: PhD student in public health, I need recent papers',
  eg:['Research a topic and cite sources','Compare what experts say','Find recent papers on a topic','Check whether a claim is true']},
@@ -130,7 +130,7 @@ async function ask(spoken=false){const c=cur,R=c.mode=='res',W=web||(R&&canWeb),
  const t={role:'assistant',content:''};
  try{if(!sample)throw{code:'none'};if(navigator.onLine===false)throw{code:'offline'};
   const r=await sample(h,{kind:c.mode,about:about[c.mode]||'',deep:Z,voice:spoken,signal:ctl.signal,...(im.length?{images:im}:W?{webSearch:true}:{}),onText:({text})=>{clearInterval(clock);st.textContent='';box.classList.remove('think');const s=$('log'),end=s.scrollHeight-s.scrollTop-s.clientHeight<90;md(b,cutNext(text,true).text,false);if(end)s.scrollTop=1e9}});
-  const p=cutNext(r.text);t.content=p.text||r.text;if(p.next.length&&!r.truncated)t.next=p.next;if(r.truncated)t.note='This answer was cut short. Ask Gazivo to continue.';if(r.sources?.length)t.sources=r.sources.slice(0,10).map(x=>({url:String(x.url),title:String(x.title||x.url)}))}
+  const p=cutNext(r.text);t.content=p.text||r.text;if(p.next.length&&!r.truncated)t.next=p.next;if(r.note)t.note=r.note;if(r.truncated)t.note='This answer was cut short. Ask Gazivo to continue.';if(r.sources?.length)t.sources=r.sources.slice(0,10).map(x=>({url:String(x.url),title:String(x.title||x.url)}))}
  catch(e){t.content=cutNext(e.text||'').text;t.note=e.code=='offline'?'You seem to be offline. Check your connection and try again.':ERR[e.code]||'Something went wrong. Nothing is lost: press Try again.'}
  clearInterval(clock);if(t.content){c.turns.push(t);c.at=Date.now();store(c)}if(busy===ctl){busy=null;$('go').textContent='Send'}
  if(cur===c){draw();if(!t.content){const d=el('div',null,'act');d.append(btn('Try again',()=>{if(!busy)ask()}));$('talk').append(el('p',t.note,'note'),d);$('log').scrollTop=1e9}}else side();after?.(t)}
@@ -199,7 +199,7 @@ const openNews=()=>{menu(false);$('nw').showModal();mark()};$('newsb').onclick=$
 {const L=location.origin,T=`Try Gazivo, an AI assistant that works in any language, including Tamil and Tanglish. Ask it one real question and tell me what you think:\n${L}`;$('wa').href='https://wa.me/?text='+encodeURIComponent(T);$('cl').onclick=e=>clip(e.currentTarget,L)}
 
 // ---------- the eye watches the pointer, or the text being typed ----------
-$('eye').innerHTML=eye(true);for(const e of document.querySelectorAll('[data-eye]'))e.innerHTML=eye();
+$('eye').innerHTML=eye(true);window.gazivoEye=()=>eye(true);for(const e of document.querySelectorAll('[data-eye]'))e.innerHTML=eye();
 const gaze=(x,y)=>{for(const g of document.querySelectorAll('#eye .look,#brand .look')){const r=g.closest('svg').getBoundingClientRect(),dx=x-r.left-r.width/2,dy=y-r.top-r.height/2,n=Math.hypot(dx,dy)||1,k=Math.min(1,n/260);g.style.transform=`translate(${dx/n*k*62}px,${dy/n*k*26}px)`}};
 let tick=0;addEventListener('pointermove',e=>{if(tick)return;tick=requestAnimationFrame(()=>{tick=0;gaze(e.clientX,e.clientY)})},{passive:true});
 const read=()=>{const r=$('msg').getBoundingClientRect();gaze(r.left+Math.min(r.width-20,20+$('msg').value.length*9%(r.width-40)),r.top+20)};$('msg').addEventListener('input',read);$('msg').addEventListener('focus',read);

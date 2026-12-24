@@ -2,12 +2,17 @@
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {execFile} from 'node:child_process';import {fileURLToPath} from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
-import {rules} from './prompts.js';
+import {rules} from './prompts.js';import {askGoogle,GoogleError} from './google.js';
 const here=path.dirname(fileURLToPath(import.meta.url)),env=process.env,num=(k,d)=>{const v=env[k]===undefined||env[k]===''?d:Number(env[k]);if(!Number.isFinite(v)||v<0)throw new Error(`${k} must be a number`);return v};
 const BUDGET=num('DAILY_BUDGET_USD',1),MAX_OUT=num('MAX_TOKENS',12000),HOPS=num('PROXY_HOPS',0),DATA=env.DATA_DIR||path.join(here,'data');
 // The versions people can choose. limit = answers per person per day (0 hides it).
 // price = US dollars per million tokens: input, output, cache read. Check https://claude.com/pricing if you change a model.
-const TIERS={
+// Which AI answers: Claude if there is an Anthropic key, otherwise Google's free Gemini.
+const KEY=(env.ANTHROPIC_API_KEY||'').trim(),GKEY=(env.GEMINI_API_KEY||'').trim(),FREE=!KEY&&!!GKEY;delete env.ANTHROPIC_API_KEY;delete env.GEMINI_API_KEY;
+const AI=FREE?{name:'Gemini',maker:'Google'}:{name:'Claude',maker:'Anthropic'},FREE_DAY=num('FREE_ANSWERS_PER_DAY',450);
+const TIERS=FREE?{
+fast:{name:'Fast',model:env.GEMINI_FAST||'gemini-3.5-flash-lite',limit:num('FAST_LIMIT',20),price:[0,0,0]},
+best:{name:'Best',model:env.GEMINI_BEST||'gemini-helium',limit:num('BEST_LIMIT',2),price:[0,0,0]}}:{
 fast:{name:'Fast',model:'claude-haiku-5-5',limit:num('FAST_LIMIT',20),price:[.1,.5,.1],long:[.5,2.5,.5]}, // long = prompts over 100,000 tokens
 balanced:{name:'Balanced',model:'claude-sonnet-5-6',limit:num('BALANCED_LIMIT',5),price:[2,10,.1]},
 best:{name:'Best',model:'claude-opus-5-6',limit:num('BEST_LIMIT',3),price:[4,20,.2]}};
@@ -15,9 +20,8 @@ const OPEN=Object.entries(TIERS).filter(([,t])=>t.limit>0);if(!OPEN.length)throw
 const rate=(T,n)=>T.long&&n>1e5?T.long:T.price;
 const SEARCH=.01; // each web search
 // A key pasted with a stray space or line break still works; a missing one is reported at once instead of on the first question.
-const KEY=(env.ANTHROPIC_API_KEY||'').trim();delete env.ANTHROPIC_API_KEY;
-if(!KEY&&env.NODE_ENV==='production')throw new Error('ANTHROPIC_API_KEY is missing. Add it in your host settings.');
-const client=new Anthropic({...(KEY?{apiKey:KEY}:{}),timeout:240000,maxRetries:1});
+if(!KEY&&!GKEY&&env.NODE_ENV==='production')throw new Error('No AI key found. Add GEMINI_API_KEY (free) or ANTHROPIC_API_KEY in your host settings.');
+const client=FREE?null:new Anthropic({...(KEY?{apiKey:KEY}:{}),timeout:240000,maxRetries:1});
 fs.mkdirSync(DATA,{recursive:true});const SECRET=(()=>{if(env.COOKIE_SECRET)return env.COOKIE_SECRET;const f=path.join(DATA,'secret');try{return fs.readFileSync(f,'utf8')}catch{const s=crypto.randomBytes(32).toString('hex');fs.writeFileSync(f,s,{mode:0o600});return s}})();
 
 // ---------- limits, reset at midnight UTC ----------
@@ -47,6 +51,8 @@ let calcs=0;const calculate=x=>new Promise(ok=>{if(typeof x!=='string'||!x.trim(
  const c=execFile(process.execPath,['--permission',`--allow-fs-read=${path.join(here,'calc.js')}`,`--allow-fs-read=${path.join(here,'package.json')}`,`--allow-fs-read=${path.join(here,'node_modules')}`,'--max-old-space-size=128',path.join(here,'calc.js')],{timeout:3000,killSignal:'SIGKILL',maxBuffer:20000,env:{},cwd:here},(e,out)=>{calcs--;try{ok(JSON.parse(out))}catch{ok({bad:'That took too long or could not be worked out. Try a simpler calculation.'})}});c.stdin.on('error',()=>{});c.stdin.end(x)});
 
 // ---------- answering ----------
+// Google's free tier may not be offered to people in the EEA, Switzerland or the UK. The host's network tells us the country.
+const CLOSED=new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO CH GB'.split(' '));
 const fail=(status,code)=>Object.assign(new Error(code),{status,code});
 let reading=0; // large uploads are read a few at a time, so they can't use up the memory
 async function body(req,max){if(Number(req.headers['content-length']||0)>max)throw fail(413,'prompt_too_large');if(reading>=12)throw fail(503,'busy');reading++;try{return await parse(req,max)}finally{reading--}}
@@ -56,16 +62,22 @@ function clean(b){const m=b?.messages;if(!Array.isArray(m)||!m.length||m.length>
  const im=Array.isArray(b.images)?b.images:[];if(im.length>4||im.some(x=>typeof x!=='string'||x.length>3e6||!/^[A-Za-z0-9+/]+=*$/.test(x)))throw fail(400,'image_rejected');
  if(im.length)out.at(-1).content=[...im.map(data=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data}})),{type:'text',text:out.at(-1).content}];return out}
 const upstream=e=>e instanceof Anthropic.APIUserAbortError?'cancelled':e instanceof Anthropic.RateLimitError?'busy':e instanceof Anthropic.AuthenticationError||e instanceof Anthropic.PermissionDeniedError?'upstream_error':e instanceof Anthropic.BadRequestError?'invalid_request':e instanceof Anthropic.APIError&&e.status===529?'busy':'upstream_error';
-async function chat(req,res){if(active>=30)throw fail(503,'busy');const b=await body(req,13e6),messages=clean(b),acc=account(req),id=person(req,res),net=acc?null:network(req),deep=b.deep===true,web=b.web===true,tier=Object.hasOwn(TIERS,b.tier)&&TIERS[b.tier].limit?b.tier:OPEN[0][0],T=TIERS[tier],limit=allowed(req,T),mine=id+':'+tier,ours=net&&net+':'+tier;roll();
+async function chat(req,res){if(active>=30)throw fail(503,'busy');const b=await body(req,13e6),messages=clean(b),acc=account(req),id=person(req,res),net=acc?null:network(req),deep=b.deep===true,web=b.web===true&&!FREE,tier=Object.hasOwn(TIERS,b.tier)&&TIERS[b.tier].limit?b.tier:OPEN[0][0],T=TIERS[tier],limit=allowed(req,T),mine=id+':'+tier,ours=net&&net+':'+tier;roll();
+ if(FREE){if(b.agreed!==true)throw fail(403,'agree');if(CLOSED.has(String(req.headers['cf-ipcountry']||'').toUpperCase()))throw fail(451,'region');if((use.free||0)>=FREE_DAY)throw fail(503,'budget')}
  if((use.count[mine]||0)>=limit||(ours&&(use.count[ours]||0)>=T.limit*5))throw fail(429,'rate_limited');if(active>=30)throw fail(503,'busy');
  // hold the most this answer could cost, so many answers at once can't pass the budget
  const max=deep?MAX_OUT*2:MAX_OUT,size=JSON.stringify(b.messages).length/2,hold=(size*rate(T,size)[0]*1.25+max*rate(T,size)[1])/1e6+(web?.15:0);if(use.spent+held+hold>BUDGET)throw fail(503,'budget');
  held+=hold;active++;use.count[mine]=(use.count[mine]||0)+1;if(ours)use.count[ours]=(use.count[ours]||0)+1;let spent=0,shown=false;
  const ctl=new AbortController;res.on('close',()=>ctl.abort());const send=o=>{if(!res.destroyed)res.write(`data: ${JSON.stringify(o)}\n\n`)};
  res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','cache-control':'no-store','x-accel-buffering':'no'});const beat=setInterval(()=>res.write(': wait\n\n'),15000);
+ if(FREE){try{const say=t=>{shown=true;send({t})},go=(T,sys)=>askGoogle({key:GKEY,model:T.model,system:sys,messages,deep,max,signal:ctl.signal,onText:say,tool:CALC,run:i=>calculate(i.expression)}),sys=rules(b.kind,b.about,FOUNDER,undefined,b.voice===true,AI);let r,note;use.free=(use.free||0)+1;
+  try{r=await go(T,sys)}catch(e){if(e.code==='full'&&!shown&&tier!=='fast'&&TIERS.fast.limit){note='Best is full for today, so Fast answered this one.';use.free++;r=await go(TIERS.fast,sys)}else throw e}
+  use.free+=r.calls-1;send({done:1,left:Math.max(0,limit-use.count[mine]),truncated:r.truncated,...(note?{note}:{})})}
+  catch(e){const code=e instanceof GoogleError?(e.code==='full'?'budget':e.code):'upstream_error';if(code!=='cancelled')console.error(new Date().toISOString(),'answer failed:',e?.status||'',code,String(e?.message||'').replaceAll(GKEY,'[key]').slice(0,200));if(!shown&&code!=='cancelled'){use.count[mine]--;if(ours)use.count[ours]--}send({code})}
+  finally{clearInterval(beat);held-=hold;active--;saveUse();res.end()}return}
  try{const cites=new Map,found=new Map;let container,msg;
   for(let i=0;i<8;i++){const haiku=T.model.includes('haiku'); // Haiku has no automatic stand-in when it declines
-   const stream=client.beta.messages.stream({model:T.model,max_tokens:max,system:rules(b.kind,b.about,FOUNDER,undefined,b.voice===true),messages,cache_control:{type:'ephemeral'},output_config:{effort:deep?'high':'low'},
+   const stream=client.beta.messages.stream({model:T.model,max_tokens:max,system:rules(b.kind,b.about,FOUNDER,undefined,b.voice===true,AI),messages,cache_control:{type:'ephemeral'},output_config:{effort:deep?'high':'low'},
     tools:[CALC,...(web?[{type:'web_search_20260318',name:'web_search',max_uses:b.kind==='res'?8:5}]:[])],...(container?{container}:{}),...(haiku?{}:{betas:['server-side-fallback-2026-07-01'],fallbacks:'default'})},{signal:ctl.signal});
    let live=null;stream.on('streamEvent',(e,s)=>{live=s});stream.on('text',t=>{shown=true;send({t})});
    try{msg=await stream.finalMessage()}catch(e){if(live){const guess=live.usage?.output_tokens||Math.ceil(JSON.stringify(live.content||'').length/3);spent+=cost(T,{...live.usage,output_tokens:guess},live.model)}throw e}
@@ -91,7 +103,10 @@ async function admin(req,res){if(!env.ADMIN_TOKEN||env.ADMIN_TOKEN.length<16||!s
 const json=(res,s,o)=>{res.writeHead(s,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(o))};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json'};
-const FILES=new Map(fs.readdirSync(path.join(here,'public')).map(f=>['/'+f,path.join(here,'public',f)]));FILES.set('/app',FILES.get('/index.html'));FILES.delete('/index.html');FILES.delete('/home.html');
+const FILES=new Map(fs.readdirSync(path.join(here,'public')).map(f=>['/'+f,path.join(here,'public',f)]));FILES.set('/app',FILES.get('/index.html'));
+// {{AI}} and {{MAKER}} name whoever answers; {{#web}} and {{#free}} parts show only when they are true
+const fill=(s,v={})=>s.replace(/\{\{#(web|free)\}\}([\s\S]*?)\{\{\/\1\}\}/g,(_,k,x)=>(k==='free'?FREE:!FREE)?x:'').replace(/\{\{(\w+)\}\}/g,(_,k)=>v[k]??({AI:AI.name,MAKER:AI.maker})[k]??'');
+const APP=fs.readFileSync(path.join(here,'public/index.html'),'utf8');FILES.delete('/index.html');FILES.delete('/home.html');
 const HOME=fs.readFileSync(path.join(here,'public/home.html'),'utf8');
 const ld=u=>JSON.stringify({'@context':'https://schema.org','@graph':[{'@type':'Organization','@id':u+'/#org',name:'Gazivo',url:u+'/',logo:u+'/icon-512.png'},{'@type':'WebSite',name:'Gazivo',url:u+'/',publisher:{'@id':u+'/#org'}},{'@type':'WebApplication',name:'Gazivo',url:u+'/app',applicationCategory:'ProductivityApplication',operatingSystem:'Any',description:'An AI assistant that answers in any language, including Tamil and Tanglish.',publisher:{'@id':u+'/#org'},offers:{'@type':'Offer',price:'0',priceCurrency:'USD'}}]}).replace(/</g,'\\u003c');
 const site=req=>(env.SITE_URL||env.RENDER_EXTERNAL_URL||'').replace(/\/+$/,'')||(/^[\w.:-]+$/.test(req.headers.host||'')?`${https(req)?'https':'http'}://${req.headers.host}`:'');
@@ -100,7 +115,7 @@ const CSP=`default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/pd
 const PREVIEW="sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; frame-ancestors 'self'";
 const privacy=()=>`<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gazivo privacy policy</title><style>body{font:17px/1.6 Arial,sans-serif;max-width:680px;margin:auto;padding:24px 18px;color:#141414;background:#fff}h1{line-height:1.1}</style><h1>Gazivo privacy policy</h1>
 <p>${FOUNDER?`Gazivo is run by ${esc(FOUNDER)}. `:''}${env.CONTACT_EMAIL?`Contact: ${esc(env.CONTACT_EMAIL)}.`:'<b>The owner has not added contact details yet.</b>'}</p>
-<h2>What we handle</h2><p><b>Messages, files and photos.</b> When you ask something, the chat, any text from files and any photos go through our server to Anthropic, whose AI, Claude, writes the answer. Our server doesn't store them. Anthropic keeps API data for a limited time under its own terms. If you use Search, search words are sent to a search provider.</p>
+<h2>What we handle</h2><p><b>Messages, files and photos.</b> When you ask something, the chat, any text from files and any photos go through our server to ${AI.maker}, whose AI, ${AI.name}, writes the answer. Our server doesn't store them. ${FREE?'We use the free version of this service. <b>Google may use what you send, and the answers, to improve its products, and trained people may read them</b> after they are separated from any account. So please do not send private, secret or sensitive information.':'Anthropic keeps API data for a limited time under its own terms. If you use Search, search words are sent to a search provider.'}</p>
 <p><b>Saved chats.</b> They stay on your device. Delete a chat in the app, or clear the app's data to remove everything.</p>
 <p><b>Limits.</b> We use one necessary cookie with a random ID, and a coded form of your network address that can't be read back as the address, to count messages each day. These counts reset daily.</p>
 ${GID?'<p><b>Sign in with Google.</b> This is optional. Google confirms your account to us, and we keep only a coded ID in a cookie on your device to count your daily answers. We do not store your name, email or photo. Sign out in the app to remove it.</p>':''}
@@ -113,9 +128,10 @@ const server=http.createServer(async(req,res)=>{res.setHeader('x-content-type-op
   if(req.method==='POST'&&p==='/api/chat')return await chat(req,res);if(req.method==='POST'&&p==='/api/signin')return await signin(req,res);if(req.method==='POST'&&p==='/api/signout'){await body(req,1000);setAcc(req,res,'',0);return json(res,200,{ok:true})}if(req.method==='POST'&&p==='/api/feedback')return await feedback(req,res);
   if(req.method!=='GET'&&req.method!=='HEAD')throw fail(405,'not_found');
   if(p==='/api/versions'){const id=person(req,res);roll();return json(res,200,OPEN.map(([key,t])=>({key,name:t.name,limit:allowed(req,t),left:Math.max(0,allowed(req,t)-(use.count[id+':'+key]||0))})))}
-  if(p==='/api/me'){const id=device(req,res);return json(res,200,{google:GID||null,nonce:GID?mac('nonce'+id):null,signedIn:!!account(req),more:MORE})}
+  if(p==='/api/me'){const id=device(req,res);return json(res,200,{google:GID||null,nonce:GID?mac('nonce'+id):null,signedIn:!!account(req),more:MORE,web:!FREE,ask:FREE})}
   if(p==='/api/admin')return await admin(req,res);if(p==='/healthz')return json(res,200,{ok:true});
-  if(p==='/'){const v={SITE:esc(site(req)),LD:ld(site(req)),VERIFY:env.GOOGLE_SITE_VERIFICATION?`<meta name="google-site-verification" content="${esc(env.GOOGLE_SITE_VERIFICATION)}">`:'',LIMIT:String(OPEN.reduce((n,[,t])=>n+t.limit,0)),VERSIONS:OPEN.map(([,t])=>`${t.name} (${t.limit} a day)`).join(', '),CONTACT:env.CONTACT_EMAIL?`<a href="mailto:${esc(env.CONTACT_EMAIL)}">${esc(env.CONTACT_EMAIL)}</a>`:''};res.writeHead(200,{'content-type':TYPES['.html'],'cache-control':'no-cache','content-security-policy':CSP});return res.end(HOME.replace(/\{\{(\w+)\}\}/g,(_,k)=>v[k]))}
+  if(p==='/'){const v={SITE:esc(site(req)),LD:ld(site(req)),VERIFY:env.GOOGLE_SITE_VERIFICATION?`<meta name="google-site-verification" content="${esc(env.GOOGLE_SITE_VERIFICATION)}">`:'',LIMIT:String(OPEN.reduce((n,[,t])=>n+t.limit,0)),VERSIONS:OPEN.map(([,t])=>`${t.name} (${t.limit} a day)`).join(', '),CONTACT:env.CONTACT_EMAIL?`<a href="mailto:${esc(env.CONTACT_EMAIL)}">${esc(env.CONTACT_EMAIL)}</a>`:''};res.writeHead(200,{'content-type':TYPES['.html'],'cache-control':'no-cache','content-security-policy':CSP});return res.end(fill(HOME,v))}
+  if(p==='/app'){res.writeHead(200,{'content-type':TYPES['.html'],'cache-control':'no-cache','content-security-policy':CSP});return res.end(fill(APP))}
   if(p==='/robots.txt'){res.writeHead(200,{'content-type':'text/plain'});return res.end(`User-agent: *\nDisallow: /api/\nSitemap: ${site(req)}/sitemap.xml\n`)}
   if(p==='/sitemap.xml'){res.writeHead(200,{'content-type':'application/xml'});return res.end(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/','/app','/privacy'].map(x=>`<url><loc>${esc(site(req)+x)}</loc></url>`).join('')}</urlset>`)}
   if(p==='/index.html'){res.writeHead(301,{location:'/app'});return res.end()}

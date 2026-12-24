@@ -7,9 +7,10 @@ services:
     region: singapore
     healthCheckPath: /healthz
     envVars:
-      # Render asks you for the key and the contact email. OWNER_NAME is shown in the privacy policy.
-      # Later, you can add GOOGLE_CLIENT_ID (sign-in) and GOOGLE_SITE_VERIFICATION (search) under Environment.
-      - key: ANTHROPIC_API_KEY
+      # Render asks you for the free Gemini key and the contact email. OWNER_NAME is shown in the privacy policy.
+      # Later, under Environment, you can add ANTHROPIC_API_KEY (switches to Claude, paid), GOOGLE_CLIENT_ID (sign-in)
+      # and GOOGLE_SITE_VERIFICATION (search).
+      - key: GEMINI_API_KEY
         sync: false
       - key: OWNER_NAME
         value: Narendran
@@ -23,11 +24,12 @@ services:
       # Where Render's network puts the visitor's address, so clearing cookies doesn't reset the limits
       - key: IP_HEADER
         value: cf-connecting-ip
+      # Shared by everyone. Google's free tier allows about 500 a day on the Fast model
+      - key: FREE_ANSWERS_PER_DAY
+        value: "450"
       - key: DAILY_BUDGET_USD
         value: "1"
       - key: FAST_LIMIT
         value: "20"
-      - key: BALANCED_LIMIT
-        value: "5"
       - key: BEST_LIMIT
-        value: "3"
+        value: "2"

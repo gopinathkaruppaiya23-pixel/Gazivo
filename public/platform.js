@@ -1,7 +1,8 @@
 // Gives app.js what it needs when Gazivo runs on its own server: answers, storage on this device, voice and downloads.
 {
-window.GAZIVO={err:{rate_limited:"You've used today's free answers for this version. Choose another version at the top, or come back after midnight UTC.",busy:'Gazivo is very busy right now. Try again in a minute.',budget:"Gazivo has used today's free answers for everyone. Please come back tomorrow."}};
+window.GAZIVO={err:{rate_limited:"You've used today's free answers for this version. Choose another version at the top, or come back after midnight UTC.",busy:'Gazivo is very busy right now. Try again in a minute.',agree:'Please finish the welcome step first. Reload the page to see it.',region:'Gazivo is not available in your country yet.',budget:"Gazivo has used today's free answers for everyone. Please come back tomorrow."}};
 const shrink=async f=>{const b=await createImageBitmap(f),k=Math.min(1,1568/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.86).split(',')[1]};
+const info=fetch('/api/me').then(r=>r.json()).catch(()=>({}));let agreed=false;try{agreed=localStorage.getItem('gz-ok')=='1'}catch{}
 let list=[],tier='';const pick=document.getElementById('ver');
 const show=()=>{pick.replaceChildren(...list.map(v=>new Option(`${v.name}, ${v.left} left`,v.key,false,v.key==tier)));pick.hidden=list.length<2};
 async function versions(){try{const r=await fetch('/api/versions');if(!r.ok)return;list=await r.json();if(!tier)try{tier=localStorage.getItem('ver')||''}catch{}if(!list.some(v=>v.key==tier))tier=list[0].key;show()}catch{}}
@@ -9,13 +10,13 @@ pick.onchange=()=>{tier=pick.value;try{localStorage.setItem('ver',tier)}catch{}}
 async function sample(messages,{kind,about,deep,voice,webSearch,images=[],signal,onText}){
  let text='',end=null;const fail=code=>{throw{code,...(text&&code!='refused'?{text}:{})}};
  let pics;try{pics=await Promise.all(images.map(shrink))}catch{fail('image_rejected')}
- try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},signal,body:JSON.stringify({messages,tier,kind,about,deep:!!deep,voice:!!voice,web:!!webSearch,images:pics})});
+ try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},signal,body:JSON.stringify({agreed,messages,tier,kind,about,deep:!!deep,voice:!!voice,web:!!webSearch,images:pics})});
   if(!r.ok){versions();const e=await r.json().catch(()=>({}));fail(e.code||'upstream_error')}
   const rd=r.body.pipeThrough(new TextDecoderStream()).getReader();let buf='';
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=value;const parts=buf.split('\n\n');buf=parts.pop();for(const p of parts){if(!p.startsWith('data: '))continue;const m=JSON.parse(p.slice(6));if(m.t){text+=m.t;onText({text,delta:m.t})}else if(m.code)fail(m.code);else if(m.done)end=m}}
  }catch(e){if(signal.aborted)fail('cancelled');if(e?.code&&typeof e.code=='string')throw e;fail(navigator.onLine===false?'offline':'upstream_error')}
- versions();if(!end)fail('upstream_error');if(!text.trim())fail('empty_completion');return{text,truncated:!!end.truncated,sources:end.sources}}
-sample.limits=async()=>({webSearch:true,images:{maxCount:4}});
+ versions();if(!end)fail('upstream_error');if(!text.trim())fail('empty_completion');return{text,truncated:!!end.truncated,sources:end.sources,note:end.note}}
+sample.limits=async()=>({webSearch:(await info).web!==false,images:{maxCount:4}});
 
 const open=new Promise((ok,no)=>{const r=indexedDB.open('gazivo',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});open.catch(()=>{});
 const tx=async(mode,f)=>{const d=await open;return new Promise((ok,no)=>{const t=d.transaction('kv',mode),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error)})};
@@ -36,9 +37,13 @@ const all={sample,db,user,tts,downloads,dictation};window.claude={use:async n=>a
 
 // Sign in with Google: Google's script loads only after someone asks to sign in.
 {const $=i=>document.getElementById(i),J={method:'POST',headers:{'content-type':'application/json'}};let me={};
-const load=async()=>{try{me=await(await fetch('/api/me')).json();$('gin').hidden=!me.google||me.signedIn;$('gout').hidden=!me.signedIn}catch{}};load();
+let first=true;const load=async()=>{try{me=first?await info:await(await fetch('/api/me')).json();first=false;if(me.web===false)document.querySelector('[data-w=res]').hidden=true;$('gin').hidden=!me.google||me.signedIn;$('gout').hidden=!me.signedIn}catch{}};load();
 const script=()=>window.google?.accounts?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.append(s)});
-$('gin').onclick=async()=>{$('gerr').textContent='';$('gd').showModal();try{await script();google.accounts.id.initialize({client_id:me.google,nonce:me.nonce,callback:async({credential})=>{const r=await fetch('/api/signin',{...J,body:JSON.stringify({credential})}).catch(()=>null);if(!r?.ok){$('gerr').textContent='Sign-in did not work. Please try again.';return}$('gd').close();load();versions()}});$('gbtn').replaceChildren();google.accounts.id.renderButton($('gbtn'),{theme:'outline',size:'large',text:'signin_with'})}catch{$('gerr').textContent='Google sign-in could not be loaded. Check your connection or ad blocker.'}};
+const google_=async(box,err,done)=>{err.textContent='';try{await script();google.accounts.id.initialize({client_id:me.google,nonce:me.nonce,callback:async({credential})=>{const r=await fetch('/api/signin',{...J,body:JSON.stringify({credential})}).catch(()=>null);if(!r?.ok){err.textContent='Sign-in did not work. Please try again.';return}done();load();versions()}});box.replaceChildren();google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',width:280})}catch{err.textContent='Google sign-in could not be loaded. Check your connection or ad blocker.'}};
+$('gin').onclick=()=>{$('gd').showModal();google_($('gbtn'),$('gerr'),()=>$('gd').close())};
+// the welcome page: shown once, before the first question
+const enter=()=>{agreed=true;try{localStorage.setItem('gz-ok','1')}catch{}$('hello').close()};
+if(!agreed){$('hello').showModal();$('hello').addEventListener('cancel',e=>e.preventDefault());$('hg').classList.add('off');let asked=false;$('h18').onchange=()=>{const on=$('h18').checked;$('hs').disabled=!on;$('hg').classList.toggle('off',!on);if(on&&me.google&&!asked){asked=true;google_($('hg'),$('herr'),enter)}};$('hs').onclick=enter;addEventListener('load',()=>{if(window.gazivoEye)$('heye').innerHTML=window.gazivoEye()})}
 $('gdx').onclick=()=>$('gd').close();$('gout').onclick=async()=>{await fetch('/api/signout',{...J,body:'{}'}).catch(()=>{});window.google?.accounts?.id.disableAutoSelect();load();versions()}}
 
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});

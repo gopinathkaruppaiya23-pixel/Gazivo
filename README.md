@@ -2,7 +2,7 @@
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/gopinathkaruppaiya23-pixel/Gazivo)
 
-A website, an installable web app and an Android app, all running from one small server. Answers come from Claude through the Anthropic API.
+A website, an installable web app and an Android app, all running from one small server. Answers come from Google's Gemini (free) or Claude (paid).
 
 | Part | Where |
 |---|---|
@@ -21,18 +21,22 @@ Needs Node.js 22.13 or later.
 
     npm install
     npm test                     # free: uses a pretend Claude
-    ant auth login               # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-    npm start
+    GEMINI_API_KEY=... npm start
 
 Open http://localhost:3000
 
-## 2. Put it on the internet
-1. In the Claude Console (platform.claude.com), add credit, create an API key and **set a monthly spend limit**. That limit is your real safety net; `DAILY_BUDGET_USD` is the second one.
-2. Put this folder in a private GitHub repository.
-3. On Render, choose **New > Blueprint** and pick the repository; `render.yaml` fills in the rest and asks for your key and contact email. On any other host that runs Docker or Node.js, create a web service and add the settings from `.env.example`.
-4. Open `/healthz` to check that it runs, then `/privacy` to check your contact details.
+## 2. Put it on the internet, free
+1. Get a free Gemini key at https://aistudio.google.com/apikey. It needs a Google account and no card.
+2. Open the **Deploy to Render** button above, or in Render choose **New > Blueprint** and pick this repository. Fill in `GEMINI_API_KEY` and `CONTACT_EMAIL`.
+3. Open `/app` on the address Render gives you.
 
-Feedback and today's spending are kept in `DATA_DIR`. Without a permanent disk they are lost when the host restarts, and the daily budget starts again.
+What the free setup means:
+- **Google's rules for the free tier**: adults only, not for people in the EEA, Switzerland or the UK, and Google may use messages and have people review them. The welcome and privacy pages say this, and the server enforces the region.
+- **Shared daily limit**: about 500 answers a day on the Fast model for everyone together. Google shows your real limit in AI Studio.
+- **No web search**, so Search and Research are hidden.
+- Render's free plan sleeps after 15 minutes without visitors, and forgets counts and feedback when it does.
+
+To switch to Claude later, add `ANTHROPIC_API_KEY`, and set a monthly spend limit in the Claude Console first. Any other host that runs Docker or Node.js works too, with the settings from `.env.example`.
 
 ## 3. Let Google find it
 Use your own domain, set `SITE_URL`, then add the site in Google Search Console (HTML tag method). Put the code in `GOOGLE_SITE_VERIFICATION`, verify, and submit `/sitemap.xml`. It can take days or weeks to appear, and nobody can guarantee a position.
