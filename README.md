@@ -9,6 +9,7 @@ A website, an installable web app and an Android app, all running from one small
 | Website for visitors and Google | `/` (`public/home.html`) |
 | The app | `/app` (`public/index.html`, `app.js`) |
 | Privacy policy | `/privacy` |
+| Mock interview and shop tools | `/interview`, `/shop` (`public/tools.js`, `TASKS` in `prompts.js`) |
 | What the assistant is told | `prompts.js` |
 | Server, limits and spending cap | `server.js` |
 | Android project | `android/` |

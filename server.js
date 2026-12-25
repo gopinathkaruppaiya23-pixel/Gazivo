@@ -2,7 +2,7 @@
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {execFile} from 'node:child_process';import {fileURLToPath} from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
-import {rules} from './prompts.js';import {askGoogle,GoogleError} from './google.js';
+import {rules,TASKS} from './prompts.js';import {askGoogle,GoogleError} from './google.js';
 const here=path.dirname(fileURLToPath(import.meta.url)),env=process.env,num=(k,d)=>{const v=env[k]===undefined||env[k]===''?d:Number(env[k]);if(!Number.isFinite(v)||v<0)throw new Error(`${k} must be a number`);return v};
 const BUDGET=num('DAILY_BUDGET_USD',1),MAX_OUT=num('MAX_TOKENS',12000),HOPS=num('PROXY_HOPS',0),DATA=env.DATA_DIR||path.join(here,'data');
 // The versions people can choose. limit = answers per person per day (0 hides it).
@@ -74,7 +74,7 @@ async function chat(req,res){if(active>=30)throw fail(503,'busy');const b=await 
  if((use.count[mine]||0)>=limit||(ours&&(use.count[ours]||0)>=T.limit*5))throw fail(429,'rate_limited');if(active>=30)throw fail(503,'busy');
  // hold the most this answer could cost, so many answers at once can't pass the budget
  const max=deep?MAX_OUT*2:MAX_OUT,size=JSON.stringify(b.messages).length/2,hold=(size*rate(T,size)[0]*1.25+max*rate(T,size)[1])/1e6+(web?.15:0);if(use.spent+held+hold>BUDGET)throw fail(503,'budget');
- held+=hold;active++;use.count[mine]=(use.count[mine]||0)+1;if(ours)use.count[ours]=(use.count[ours]||0)+1;let spent=0,shown=false;
+ held+=hold;active++;if(Object.hasOwn(TASKS,b.kind)){use.tools??={};use.tools[b.kind]=(use.tools[b.kind]||0)+1}use.count[mine]=(use.count[mine]||0)+1;if(ours)use.count[ours]=(use.count[ours]||0)+1;let spent=0,shown=false;
  const ctl=new AbortController;res.on('close',()=>ctl.abort());const send=o=>{if(!res.destroyed)res.write(`data: ${JSON.stringify(o)}\n\n`)};
  res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','cache-control':'no-store','x-accel-buffering':'no'});const beat=setInterval(()=>res.write(': wait\n\n'),15000);
  if(FREE){try{const say=t=>{shown=true;send({t})},gemma=m=>m.startsWith('gemma');
@@ -107,7 +107,7 @@ async function feedback(req,res){const b=await body(req,20000),id=device(req,res
 const FOUNDER=(env.OWNER_NAME||'').replace(/[\r\n`<>]/g,' ').trim().slice(0,80);
 const same=(a,b)=>crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(),crypto.createHash('sha256').update(b).digest());
 async function admin(req,res){if(!env.ADMIN_TOKEN||env.ADMIN_TOKEN.length<16||!same(String(req.headers.authorization||''),'Bearer '+env.ADMIN_TOKEN))throw fail(404,'not_found');roll();let f='';try{f=await fs.promises.readFile(path.join(DATA,'feedback.jsonl'),'utf8')}catch{}
- json(res,200,{today:{spent_usd:+use.spent.toFixed(4),budget_usd:BUDGET,people:new Set(Object.keys(use.count).filter(k=>k[20]===':').map(k=>k.slice(0,20))).size,answers:Object.fromEntries(OPEN.map(([k])=>[k,Object.entries(use.count).reduce((n,[c,v])=>c[20]===':'&&c.endsWith(':'+k)?n+v:n,0)]))},feedback:f.trim().split('\n').filter(Boolean).slice(-500).map(x=>JSON.parse(x))})}
+ json(res,200,{today:{spent_usd:+use.spent.toFixed(4),budget_usd:BUDGET,people:new Set(Object.keys(use.count).filter(k=>k[20]===':').map(k=>k.slice(0,20))).size,answers:Object.fromEntries(OPEN.map(([k])=>[k,Object.entries(use.count).reduce((n,[c,v])=>c[20]===':'&&c.endsWith(':'+k)?n+v:n,0)])),tools:use.tools||{}},feedback:f.trim().split('\n').filter(Boolean).slice(-500).map(x=>JSON.parse(x))})}
 
 // ---------- pages ----------
 const json=(res,s,o)=>{res.writeHead(s,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(o))};
@@ -142,6 +142,7 @@ const server=http.createServer(async(req,res)=>{res.setHeader('x-content-type-op
   if(p==='/api/admin')return await admin(req,res);if(p==='/healthz')return json(res,200,{ok:true});
   if(p==='/'){const v={SITE:esc(site(req)),LD:ld(site(req)),VERIFY:env.GOOGLE_SITE_VERIFICATION?`<meta name="google-site-verification" content="${esc(env.GOOGLE_SITE_VERIFICATION)}">`:'',LIMIT:String(OPEN.reduce((n,[,t])=>n+t.limit,0)),VERSIONS:OPEN.map(([,t])=>`${t.name} (${t.limit} a day)`).join(', '),CONTACT:env.CONTACT_EMAIL?`<a href="mailto:${esc(env.CONTACT_EMAIL)}">${esc(env.CONTACT_EMAIL)}</a>`:CONTACT_URL?`<a href="${esc(CONTACT_URL)}">Contact</a>`:''};res.writeHead(200,{'content-type':TYPES['.html'],'cache-control':'no-cache','content-security-policy':CSP});return res.end(fill(HOME,v))}
   if(p==='/app'){res.writeHead(200,{'content-type':TYPES['.html'],'cache-control':'no-cache','content-security-policy':CSP});return res.end(fill(APP))}
+  if(p==='/interview'||p==='/shop'){res.writeHead(302,{location:'/app#'+p.slice(1)});return res.end()} // short links to share
   if(p==='/robots.txt'){res.writeHead(200,{'content-type':'text/plain'});return res.end(`User-agent: *\nDisallow: /api/\nSitemap: ${site(req)}/sitemap.xml\n`)}
   if(p==='/sitemap.xml'){res.writeHead(200,{'content-type':'application/xml'});return res.end(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/','/app','/privacy'].map(x=>`<url><loc>${esc(site(req)+x)}</loc></url>`).join('')}</urlset>`)}
   if(p==='/index.html'){res.writeHead(301,{location:'/app'});return res.end()}

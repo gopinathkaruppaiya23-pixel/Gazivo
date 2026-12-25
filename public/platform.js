@@ -34,7 +34,7 @@ const tts=window.speechSynthesis?{stop:()=>speechSynthesis.cancel(),speak:async 
 const downloads={save:async({filename,data})=>{const a=document.createElement('a'),u=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:'text/markdown'}));a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'}}};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let dictation=null;
 if(SR){let final=()=>{},part=()=>{},state=()=>{};const r=new SR();r.continuous=true;r.interimResults=true;r.lang=navigator.language;r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)(e.results[i].isFinal?final:part)({text:e.results[i][0].transcript})};let ok,no;r.onstart=()=>{state({state:'listening'});ok?.()};r.onerror=e=>no?.({code:e.error=='not-allowed'?'not_granted':'failed'});r.onend=()=>state({state:'idle'});
- dictation={start:()=>new Promise((a,b)=>{ok=a;no=b;r.start()}),stop:async()=>r.stop(),onFinal:f=>final=f,onPartial:f=>part=f,onState:f=>state=f}}
+ dictation={start:l=>new Promise((a,b)=>{ok=a;no=b;r.lang=l||navigator.language;r.start()}),stop:async()=>r.stop(),onFinal:f=>final=f,onPartial:f=>part=f,onState:f=>state=f}}
 const all={sample,db,user,tts,downloads,dictation};window.claude={use:async n=>all[n]||null};
 
 // Sign in with Google: Google's script loads only after someone asks to sign in.
