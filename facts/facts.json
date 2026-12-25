@@ -1,6 +1,9 @@
 {
  "made": "2026-12-25",
  "source": "Wikipedia, CC BY-SA 4.0",
+ "guide": {
+  "tanglish": "The person wrote in Tanglish. Write the whole answer in Tanglish using English letters only: not one Tamil-script letter, not even in headings or the last line.\nWrite the way friends in Chennai text each other: short sentences, spoken Tamil, and ordinary English words left in English (stress, break, interview, battery, budget, first, important, confirm). Join endings simply: office-la, manager-kitta, phone-a, bill-oda.\nSpoken, not bookish: senju not seithu; pannunga not seyyungal; paarunga not paarungal; kudinga not arunthungal; venum not vendum or thevai; irukku not irukkirathu or ulladhu; illa not illai; illana not illaiyendraal; appuram not pinnar; -nu not endru; na not enbathu; innaikku not indru; naalaikku not naalai; velai mudinjadhum not velai mudindhavudan; help aagum not uthavum; rest edunga not oivu edungal; romba, konjam, seri, dhaan.\nIf you are not sure of a Tamil word, use the plain English word. Never make up a word.\nTwo examples of the right style:\nQ: office pressure, stress-ah irukku\nA: Purinjikka mudiyudhu, kashtama dhaan irukkum. Ippo idha try pannunga:\n- 2 nimisham phone-a vechittu, slow-ah breathe pannunga.\n- Innaikku mudikka vendiya 3 velaiya mattum note pannunga. Mathadhu naalaikku.\n- Manager kitta \"rendula edhu first mudikkanum?\"-nu kelunga. Load konjam korayum.\nRendu vaaram aagiyum ippadiye irundha, oru doctor illa counsellor kitta pesunga.\nQ: EMI na enna?\nA: Loan-a oru vaati-ye kattaama, maasa maasam konjam konjama kattura amount dhaan EMI. Adhula loan amount-um interest-um serndhu irukkum. Loan period adhigama irundha EMI kammi aagum, aana total interest adhigam aagum."
+ },
  "facts": [
   {
    "ask": "Chief Minister of Andhra Pradesh",
@@ -64,7 +67,7 @@
    "url": "https://en.wikipedia.org/wiki/Chief_Minister_of_Gujarat",
    "edited": "2026-10-20",
    "key": "incumbent: Bhupendrabhai Patel; incumbent_since: 13 September 2021",
-   "text": "The Chief Minister of Gujarat is the head of government of the Indian state of Gujarat. As per the Constitution of India, the governor of Gujarat is the state's de jure head, but de facto executive authority rests with the chief minister, a template applicable to all other Indian states. Following elections to the Gujarat Legislative Assembly, the governor usually invites the political party (or a coalition of political parties) with a majority of assembly seats to form the government in the state. The governor appoints the chief minister, whose council of ministers is collectively responsible to the assembly. Given that they have the confidence of the assembly, the chief minister's term is for five years, renewable, and is subject to no term limits. The state of Gujarat was created on 1 May 1960, composed of the Gujarati-speaking districts of Bombay State. Jivraj Narayan Mehta of the Indian National Congress was the inaugural chief minister of the state. Narendra Modi of the Bharatiya Janata Party (BJP), whose term lasted for 12 years, 227 days from October 2001 to May 2014, has been the longest serving chief minister of the state. He resigned to become the 14th prime minister of India, and was succeeded by Anandiben Patel, who was the state's first woman chief minister. The incumbent chief minister is Bhupendrabhai Patel of the BJP since 13 September 2021."
+   "text": "The Chief Minister of Gujarat is the head of government of the Indian state of Gujarat. As per the Constitution of India, the governor of Gujarat is the state's de jure head, but de facto executive authority rests with the chief minister, a template applicable to all other Indian states. Following elections to the Gujarat Legislative Assembly, the governor usually invites the political party (or a coalition of political parties) with a majority of assembly seats to form the government in the state. The governor appoints the chief minister, whose council of ministers is collectively responsible to the assembly. Given that they have the confidence of the assembly, the chief minister's term is for five years, renewable, and is subject to no term limits. The state of Gujarat was created on 1 May 1960, composed of the Gujarati-speaking districts of Bombay State. Jivraj Narayan Mehta of the Indian National Congress was the inaugural chief minister of the state. Narendra Modi of the Bharatiya Janata Party (BJP), whose term lasted for 12 years, 227 days from October 2001 to May 2014, has been the longest serving chief minister of the state. He resigned to become the 14th prime minister of India, and was succeeded by Anandiben Patel, who was the state's first woman chief minister. The incumbent chief minister is Bhupendrabhai Patel of the BJP since 13 September 2021. "
   },
   {
    "ask": "Chief Minister of Haryana",
@@ -240,7 +243,7 @@
    "url": "https://en.wikipedia.org/wiki/Chief_Minister_of_Uttarakhand",
    "edited": "2026-12-12",
    "key": "incumbent: Pushkar Singh Dhami; incumbent_since: 4 July 2021",
-   "text": "The chief minister of Uttarakhand is the Head of the government of the Indian state of Uttarakhand. In accordance with the Constitution of India, the governor is a state's de jure head, but de facto executive authority rests with the chief minister. Following elections to the legislative assembly, the state's governor usually invites the party (or coalition) with a majority of seats to form the government. The governor appoints the chief minister, whose council of ministers are collectively responsible to the assembly. Given the confidence of the assembly, the chief minister's term is for five years and is subject to no term limits.Chief Minister also serves as Leader of the House in the Legislative Assembly. Ten people have served as the state's chief minister since its formation on 9 November 2000. Seven of them, including the inaugural officeholder Nityanand Swami and the incumbent Pushkar Singh Dhami represented the (BJP) while the rest represented the Indian National Congress."
+   "text": "The chief minister of Uttarakhand is the Head of the government of the Indian state of Uttarakhand. In accordance with the Constitution of India, the governor is a state's de jure head, but de facto executive authority rests with the chief minister. Following elections to the legislative assembly, the state's governor usually invites the party (or coalition) with a majority of seats to form the government. The governor appoints the chief minister, whose council of ministers are collectively responsible to the assembly. Given the confidence of the assembly, the chief minister's term is for five years and is subject to no term limits.Chief Minister also serves as Leader of the House in the Legislative Assembly. Ten people have served as the state's chief minister since its formation on 9 November 2000. Seven of them, including the inaugural officeholder Nityanand Swami and the incumbent Pushkar Singh Dhami represented the (BJP) while the rest represented the Indian National Congress. "
   },
   {
    "ask": "Chief Minister of West Bengal",
@@ -288,7 +291,7 @@
    "url": "https://en.wikipedia.org/wiki/President_of_India",
    "edited": "2026-12-20",
    "key": "incumbent: Droupadi Murmu; incumbent_since: 25 July 2022",
-   "text": "The president of India (ISO: Bhārata kē Rāṣṭrapati) is the head of state of the Republic of India. The president is the nominal head of the executive, the first citizen of the country, and the supreme commander of the Indian Armed Forces. Droupadi Murmu is the 15th and current president, having taken office on 25 July 2022. The office of president was created when India's constitution came into force and it became a republic on 26 January 1950. The president is indirectly elected by an electoral college comprising both houses of the Parliament of India and the legislative assemblies of each of India's states and territories, who themselves are all directly elected by the citizens. The President ranks 1st in the Order of Precedence of India as per Article 53 of the Constitution of India states that the president can exercise their powers directly or by subordinate authority, though all of the executive powers vested in the president are, in practice, exercised by the prime minister heading the Council of Ministers. The president is bound by the constitution to act on the advice of the council and to enforce the decrees passed by the Supreme Court under article 142."
+   "text": "The president of India (ISO: Bhārata kē Rāṣṭrapati) is the head of state of the Republic of India. The president is the nominal head of the executive, the first citizen of the country, and the supreme commander of the Indian Armed Forces. Droupadi Murmu is the 15th and current president, having taken office on 25 July 2022. The office of president was created when India's constitution came into force and it became a republic on 26 January 1950. The president is indirectly elected by an electoral college comprising both houses of the Parliament of India and the legislative assemblies of each of India's states and territories, who themselves are all directly elected by the citizens. The President ranks 1st in the Order of Precedence of India as per Article 53 of the Constitution of India states that the president can exercise their powers directly or by subordinate authority, though all of the executive powers vested in the president are, in practice, exercised by the prime minister heading the Council of Ministers. The president is bound by the constitution to act on the advice of the council and to enforce the decrees passed by the Supreme Court under article 142. "
   },
   {
    "ask": "Vice President of India",
@@ -321,6 +324,46 @@
    "edited": "2026-09-07",
    "key": "incumbent: S. Jaishankar; incumbent_since: 2019-05-30",
    "text": "The Minister of External Affairs (or simply the External Affairs Minister; Hindi: Videsh Mantri) is the head of the Ministry of External Affairs of the Government of India. One of the senior-most offices in the union cabinet, the chief responsibility of the minister of external affairs is to represent the government of India in the international community and advance its interests on the global stage. As such, the minister plays an important role in shaping and directing the country's foreign policy. Typically, the minister is assisted by one or more junior ministers, known as Ministers of State (MoS) for External Affairs. The role, created when India became independent in August 1947 as Minister of External and Commonwealth Affairs, was held by India's first prime minister, Jawaharlal Nehru throughout his 17-year premiership; Nehru remains the longest serving external affairs minister followed by S. Jaishankar, the incumbent minister. It was renamed Minister of External Affairs upon India's becoming of a republic in 1950. Several other Prime Ministers have since held the additional charge as the Minister of External Affairs, but never has any other cabinet minister held additional charge of the office—although during Nehru's premiership, V. K. Krishna Menon was acknowledged as de facto minister of external affairs beyond his official designation as defence minister. There have"
+  },
+  {
+   "ask": "Minister of Defence (India)",
+   "title": "Minister of Defence (India)",
+   "url": "https://en.wikipedia.org/wiki/Minister_of_Defence_(India)",
+   "edited": "2026-11-26",
+   "key": "incumbent: Rajnath Singh; incumbent_since: 30 May 2019",
+   "text": "The Minister of Defence or the Defence Minister (ISO: Rakṣhā Mantrī), is the head of the Ministry of Defence and a high-ranking minister in the Union Council of Ministers of the Government of India. The defence minister additionally serves as president of the Institute for Defence Studies and Analyses, and as the chancellor of the Defence Institute of Advanced Technology and the National Defence University. The minister is usually a member of the Cabinet Committee on Security, and the National Security Council. The defence minister is assisted by a minister of state and, less commonly by a deputy minister. The first defence minister of independent India was Baldev Singh of the Indian National Congress, who served in the First Nehru ministry from 1947 to 1952. A. K. Antony of the Congress has had the longest tenure, serving for seven years and 212 days from 26 October 2006 till 26 May 2014. Rajnath Singh of the Bharatiya Janata Party is the incumbent defence minister, serving since 30 May 2019."
+  },
+  {
+   "ask": "Minister of Railways (India)",
+   "title": "Ministry of Railways (India)",
+   "url": "https://en.wikipedia.org/wiki/Ministry_of_Railways_(India)",
+   "edited": "2026-12-21",
+   "key": "",
+   "text": "The Ministry of Railways is a ministry in the Government of India, responsible for the country's rail transport. The Indian Railways is the rail network operated and administered by the Railway Board constituted by the ministry. The ministry along with the Railway Board is housed inside Rail Bhawan in New Delhi. It is headed by the Minister of Railways. With more than 1.2 million employees, it is one of the world's largest employers. "
+  },
+  {
+   "ask": "Minister of Education (India)",
+   "title": "Minister of Education (India)",
+   "url": "https://en.wikipedia.org/wiki/Minister_of_Education_(India)",
+   "edited": "2026-11-11",
+   "key": "incumbent: Pralhad Joshi (additional charge); incumbent_since: 26 July 2026",
+   "text": "The Minister of Education, formerly the Minister of Human Resources Development (1985–2020), is the head of the Ministry of Education and a member of the Union Cabinet and one of the portfolios of the union cabinet in the Government of India."
+  },
+  {
+   "ask": "Minister of Health and Family Welfare (India)",
+   "title": "Ministry of Health and Family Welfare",
+   "url": "https://en.wikipedia.org/wiki/Ministry_of_Health_and_Family_Welfare",
+   "edited": "2026-12-21",
+   "key": "",
+   "text": "The Ministry of Health and Family Welfare (MoHFW) is a ministry of the Government of India charged with health policy in India. It is also responsible for all government programs relating to family planning in India. The Minister of Health and Family Welfare holds cabinet rank as a member of the Council of Ministers. The current minister is Jagat Prakash Nadda, while the current Minister of State for Health are Anupriya Patel and Prataprao Ganpatrao Jadhav. Since 1955, the Ministry regularly publishes the Indian Pharmacopoeia through the Indian Pharmacopoeia Commission (IPC), an autonomous body for setting standards for drugs, pharmaceuticals and healthcare devices and technologies in India."
+  },
+  {
+   "ask": "Minister of Road Transport and Highways (India)",
+   "title": "Minister of Road Transport and Highways",
+   "url": "https://en.wikipedia.org/wiki/Minister_of_Road_Transport_and_Highways",
+   "edited": "2026-09-08",
+   "key": "incumbent: Nitin Gadkari; incumbent_since: 2014-5-26",
+   "text": "The minister of road transport and highways is the head of the Ministry of Road Transport and Highways and a senior member of the union council of ministers of the Government of India. The portfolio is usually held by a minister with cabinet rank who is a senior member of the council of ministers and is often assisted by one or two junior ministers or the Ministers of State. The current minister is Nitin Gadkari who has been serving in office since 26 May 2014 and is currently assisted by V. K. Singh as the Minister of State for Road Transport and Highways. Two past presidents- Neelam Sanjiva Reddy and Pranab Mukherjee served as ministers in the ministry. Reddy was Cabinet Minister of Transport and Civil Aviation from 1966 till 1967 while Mukherjee was Deputy Minister of Shipping and Transport in 1974. One past prime minister, Lal Bahadur Shastri served as Minister of Transport and Railways from 1952 till 1956 and as Minister of Transport and Communications from 1957 till 1958. Five prime ministers - Morarji Desai (in 1977), Rajiv Gandhi (in 1986), Chandra Shekhar (in 1991), Atal Bihari Vajpayee (in 1996 and in 2000) and Manmohan Singh (in 2013) held the charge of the ministry during their premierships. The current minister Nitin Gadkari holds the record of being the longest-serving minister in the ministry."
   },
   {
    "ask": "Chief Justice of India",
@@ -360,7 +403,7 @@
    "url": "https://en.wikipedia.org/wiki/List_of_mayors_of_Chennai",
    "edited": "2026-11-26",
    "key": "",
-   "text": "The city of Chennai in Tamil Nadu, India is administered by the Corporation of Chennai headed by a Mayor. The Mayor is the first citizen of the city. The person is the chief of the Chennai Municipal Corporation. The Chennai Municipal Corporation has a history of 323 years and the Office of Mayor was formed in 1933. The corporation has been served by 49 different mayors as of 2025. Priya Rajan is the current mayor of Chennai. The city is divided into 200 wards, each of them headed by a councillors who work under the Mayor. In addition to the 200 councilors, there are Deputy Commissioners and Heads of various departments and 15 Zonal officers. "
+   "text": "The city of Chennai in Tamil Nadu, India is administered by the Corporation of Chennai headed by a Mayor. The Mayor is the first citizen of the city. The person is the chief of the Chennai Municipal Corporation. The Chennai Municipal Corporation has a history of 323 years and the Office of Mayor was formed in 1933. The corporation has been served by 49 different mayors as of 2025. Priya Rajan is the current mayor of Chennai. The city is divided into 200 wards, each of them headed by a councillors who work under the Mayor. In addition to the 200 councilors, there are Deputy Commissioners and Heads of various departments and 15 Zonal officers."
   },
   {
    "ask": "President of the United States",
@@ -424,7 +467,7 @@
    "url": "https://en.wikipedia.org/wiki/Chancellor_of_Germany",
    "edited": "2026-12-19",
    "key": "incumbent: Friedrich Merz; incumbent_since: 2025-05-06",
-   "text": "The chancellor of Germany, officially the federal chancellor of the Federal Republic of Germany, is the head of government of Germany. The chancellor is elected by the Bundestag on the proposal of the federal president and without debate (Article 63 of the German Constitution). During a state of defence declared by the Bundestag the chancellor also assumes the position of commander-in-chief of the Bundeswehr. Ten people (nine men and one woman) have served as chancellor of the Federal Republic of Germany, the first being Konrad Adenauer from 1949 to 1963. (Another 26 men had served as \"Reich chancellors\" of the previous German Empire from 1871 to 1945.) The current officeholder is Friedrich Merz of the Christian Democratic Union, sworn in on 6 May 2025."
+   "text": "The chancellor of Germany, officially the federal chancellor of the Federal Republic of Germany, is the head of government of Germany. The chancellor is elected by the Bundestag on the proposal of the federal president and without debate (Article 63 of the German Constitution). During a state of defence declared by the Bundestag the chancellor also assumes the position of commander-in-chief of the Bundeswehr. Ten people (nine men and one woman) have served as chancellor of the Federal Republic of Germany, the first being Konrad Adenauer from 1949 to 1963. (Another 26 men had served as \"Reich chancellors\" of the previous German Empire from 1871 to 1945.) The current officeholder is Friedrich Merz of the Christian Democratic Union, sworn in on 6 May 2025. "
   },
   {
    "ask": "Prime Minister of Canada",
@@ -488,7 +531,7 @@
    "url": "https://en.wikipedia.org/wiki/Prime_Minister_of_Malaysia",
    "edited": "2026-12-24",
    "key": "incumbent: Anwar Ibrahim; incumbent_since: 24 November 2022",
-   "text": "The prime minister of Malaysia (Malay: Perdana Menteri Malaysia; Jawi: ڤردان منتري مليسيا) is the head of government of Malaysia. The prime minister directs the executive branch of the federal government. The King of Malaysia appoints the prime minister who is a member of Parliament (MP) who, in his opinion, is most likely to command the confidence of a majority of MPs. The prime minister is usually the leader of the party winning the most seats in a general election. After the formation of Malaysia on 16 September 1963, Tunku Abdul Rahman, whom was the chief minister of the Federation of Malaya at the time, became the first prime minister of Malaysia. The current prime minister is Anwar Ibrahim, who was elected in the 15th general election. "
+   "text": "The prime minister of Malaysia (Malay: Perdana Menteri Malaysia; Jawi: ڤردان منتري مليسيا) is the head of government of Malaysia. The prime minister directs the executive branch of the federal government. The King of Malaysia appoints the prime minister who is a member of Parliament (MP) who, in his opinion, is most likely to command the confidence of a majority of MPs. The prime minister is usually the leader of the party winning the most seats in a general election. After the formation of Malaysia on 16 September 1963, Tunku Abdul Rahman, whom was the chief minister of the Federation of Malaya at the time, became the first prime minister of Malaysia. The current prime minister is Anwar Ibrahim, who was elected in the 15th general election."
   },
   {
    "ask": "Prime Minister of Nepal",
@@ -568,7 +611,7 @@
    "url": "https://en.wikipedia.org/wiki/Women%27s_Premier_League_(cricket)",
    "edited": "2026-12-18",
    "key": "next: 2027; champions: Royal Challengers Bengaluru (2nd title)",
-   "text": "The Women's Premier League (WPL) is a professional women's Twenty20 (T20) cricket league in India, organised by the Board of Control for Cricket in India (BCCI). Founded in 2022, it features five city-based franchise teams. The WPL is one of the fastest-growing cricket leagues in the world. It is held annually since the inaugural season in 2023. Since 2026, it is held between January and February with a dedicated window in the ICC Future Tours Programme. As of 2026, there have been four seasons of the tournament with Mumbai Indians and Royal Challengers Bengaluru having won two titles each. "
+   "text": "The Women's Premier League (WPL) is a professional women's Twenty20 (T20) cricket league in India, organised by the Board of Control for Cricket in India (BCCI). Founded in 2022, it features five city-based franchise teams. The WPL is one of the fastest-growing cricket leagues in the world. It is held annually since the inaugural season in 2023. Since 2026, it is held between January and February with a dedicated window in the ICC Future Tours Programme. As of 2026, there have been four seasons of the tournament with Mumbai Indians and Royal Challengers Bengaluru having won two titles each."
   },
   {
    "ask": "Women's Cricket World Cup",
@@ -584,7 +627,7 @@
    "url": "https://en.wikipedia.org/wiki/India_national_cricket_team",
    "edited": "2026-12-25",
    "key": "test_captain: Shubman Gill; od_captain: Shubman Gill; t20i_captain: Shreyas Iyer; coach: Gautam Gambhir",
-   "text": "The India men's national cricket team represents India in international cricket. It is governed by the Board of Control for Cricket in India (BCCI) and is a full member nation of the International Cricket Council with Test, One Day International (ODI) and Twenty20 International (T20I) status. India are the current holders of the T20 World Cup, the ICC Champions Trophy, the Asia Cup, and the Asian Games. The team has played 603 Test matches, winning 187, losing 188, with 227 draws and 1 tie. India have played in two of the three World Test Championship finals, finishing runners-up twice in 2021 and 2023. The team has played 1,092 ODI matches, winning 582, losing 455, tying 10, and with 45 ending in a no-result. India have played in the World Cup final four times and have won the title twice in 1983 and 2011. They have also won the Champions Trophy, a record three times in 2002s, 2013, and 2025. India have also won the ODI Asia Cup for a record seven times. The team has played 305 T20I matches, winning 203, losing 85, tying 7, and with 10 ending in a no-result. India have played in the T20 World Cup final four times and have won the title, a record three times in 2007, 2024, and 2026. India have also won the T20I Asia Cup for a record two times. They have also won the Asian Games for a record two times. "
+   "text": "The India men's national cricket team represents India in international cricket. It is governed by the Board of Control for Cricket in India (BCCI) and is a full member nation of the International Cricket Council with Test, One Day International (ODI) and Twenty20 International (T20I) status. India are the current holders of the T20 World Cup, the ICC Champions Trophy, the Asia Cup, and the Asian Games. The team has played 603 Test matches, winning 187, losing 188, with 227 draws and 1 tie. India have played in two of the three World Test Championship finals, finishing runners-up twice in 2021 and 2023. The team has played 1,092 ODI matches, winning 582, losing 455, tying 10, and with 45 ending in a no-result. India have played in the World Cup final four times and have won the title twice in 1983 and 2011. They have also won the Champions Trophy, a record three times in 2002s, 2013, and 2025. India have also won the ODI Asia Cup for a record seven times. The team has played 305 T20I matches, winning 203, losing 85, tying 7, and with 10 ending in a no-result. India have played in the T20 World Cup final four times and have won the title, a record three times in 2007, 2024, and 2026. India have also won the T20I Asia Cup for a record two times. They have also won the Asian Games for a record two times."
   },
   {
    "ask": "Chennai Super Kings",
@@ -640,7 +683,39 @@
    "url": "https://en.wikipedia.org/wiki/2026_Indian_Premier_League",
    "edited": "2026-12-21",
    "key": "champions: Royal Challengers Bengaluru; next_year: 2027",
-   "text": "The 2026 Indian Premier League, also known as IPL 19 and branded as TATA IPL 2026, was the 19th edition of the Indian Premier League, a professional Twenty20 cricket league. The tournament featured 10 teams competing in 74 matches from 28 March to 31 May across 13 venues. Defending champions Royal Challengers Bengaluru defeated Gujarat Titans by 5 wickets in the final to secure their second consecutive IPL title. They became the first franchise to win the IPL and the Women's Premier League in the same year. Vaibhav Sooryavanshi of Rajasthan Royals scored the most runs (776) while Kagiso Rabada of Gujarat took the most wickets (29). Sooryavanshi was also named the most valuable player of the tournament."
+   "text": "The 2026 Indian Premier League, also known as IPL 19 and branded as TATA IPL 2026, was the 19th edition of the Indian Premier League, a professional Twenty20 cricket league. The tournament featured 10 teams competing in 74 matches from 28 March to 31 May across 13 venues. Defending champions Royal Challengers Bengaluru defeated Gujarat Titans by 5 wickets in the final to secure their second consecutive IPL title. They became the first franchise to win the IPL and the Women's Premier League in the same year. Vaibhav Sooryavanshi of Rajasthan Royals scored the most runs (776) while Kagiso Rabada of Gujarat took the most wickets (29). Sooryavanshi was also named the most valuable player of the tournament. "
+  },
+  {
+   "ask": "2025 Indian Premier League",
+   "title": "2025 Indian Premier League",
+   "url": "https://en.wikipedia.org/wiki/2025_Indian_Premier_League",
+   "edited": "2026-12-21",
+   "key": "champions: Royal Challengers Bengaluru; next_year: 2026",
+   "text": "The 2025 Indian Premier League, also known as IPL 18 and branded as TATA IPL 2025, was the 18th edition of the Indian Premier League, a professional Twenty20 cricket league. The tournament featured 10 teams competing in 74 matches. It began on 22 March and was held across 13 venues before being suspended on 9 May due to the 2025 India–Pakistan crisis. The matches resumed from 17 May across six venues, with the final rescheduled from 25 May to 3 June. The defending champions Kolkata Knight Riders were eliminated in the league stage. In the final, Royal Challengers Bengaluru defeated Punjab Kings by 6 runs to win their maiden title after 18 years. Sai Sudharsan and Prasidh Krishna of Gujarat Titans scored the most runs (759) and took the most wickets (25). Suryakumar Yadav of Mumbai Indians was named as the most valuable player of the tournament."
+  },
+  {
+   "ask": "Mumbai Indians",
+   "title": "Mumbai Indians",
+   "url": "https://en.wikipedia.org/wiki/Mumbai_Indians",
+   "edited": "2026-12-21",
+   "key": "captain: Rohit Sharma; coach: Kieron Pollard; current: 2026 Mumbai Indians season",
+   "text": "The Mumbai Indians are a professional Twenty20 cricket team based in Mumbai, Maharashtra, that competes in the Indian Premier League (IPL). The team is popularly referred to as MI or MI Paltan. The MI were founded in 2008 and are owned by India's largest conglomerate, Reliance Industries, through its wholly-owned subsidiary, Indiawin Sports. Since its establishment, the team has primarily played its home matches at the 33,108-capacity Wankhede Stadium. It is one of the most successful teams in the IPL. In 2017, the Mumbai Indians became the first franchise to cross the $100 million mark in brand value. The brand value of the Mumbai Indians in 2019 was estimated around ₹809 crore ($115 million), the highest among all the IPL franchises for the fourth consecutive year. The Mumbai Indians won the 2011 Champions League Twenty20 after beating the Royal Challengers Bangalore by 31 runs in the final. The team won the double by winning its first IPL title, in 2013, by defeating the Chennai Super Kings by 23 runs in the final, and then defeated the Rajasthan Royals by 33 runs to win its second Champions League Twenty20 title both in the captaincy of Rohit Sharma later that year. They won their second IPL title on 24 May 2015 by defeating the Chennai Super Kings by 41 runs in the final the final and became the third team to win more than one IPL title. On 21 May 2017, they won their thir"
+  },
+  {
+   "ask": "Royal Challengers Bengaluru",
+   "title": "Royal Challengers Bengaluru",
+   "url": "https://en.wikipedia.org/wiki/Royal_Challengers_Bengaluru",
+   "edited": "2026-12-24",
+   "key": "captain: Rajat Patidar, (2025–present); coach: Andy Flower, (2024–present); current: 2027 season",
+   "text": "The Royal Challengers Bengaluru, also known as RCB, formerly the Royal Challengers Bangalore, are a professional Twenty20 cricket team based in Bengaluru, Karnataka, that competes in the Indian Premier League (IPL). They won their first title in 2025 and their second title in 2026. The team finished as the runners-up on three occasions in 2009, 2011, and 2016, and have also qualified for the playoffs in eleven of the nineteen seasons. As of 2026, the team is captained by Rajat Patidar and coached by Andy Flower. The franchise has competed in the Champions League Twenty20, finishing as runners-up in the 2011 season. As of 2024, RCB's brand value was estimated at $117 million, making it one of the most valuable IPL brands. Established in 2008, the franchise was purchased by United Spirits and later acquired by a consortium comprising the Aditya Birla Group, The Times Group and Blackstone in 2026. The team was acquired for a record $1.78 billion, representing the highest valuation for a franchise in IPL history. The team shares a rivalry with Sunrisers Hyderabad, dating back to the Deccan Chargers era. It also has active rivalries with Kolkata Knight Riders and Chennai Super Kings."
+  },
+  {
+   "ask": "Tamil Nadu Council of Ministers",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-11-05",
+   "key": "incumbent: C. Joseph Vijay ministry",
+   "text": "The Tamil Nadu Council of Ministers is the executive wing of the Government of Tamil Nadu and is headed by the Chief Minister, who is the head of government and leader of the state cabinet. The current state council of ministers were sworn in on 10 May 2026, following the 2026 Tamil Nadu Legislative Assembly election. The term of every executive wing is for 5 years. The council of ministers are assisted by department secretaries attached to each ministry who are from the Tamil Nadu cadre of the IAS. The chief executive officer responsible for issuing orders on behalf of the Government is the Chief Secretary to the State Government, currently M. Sai Kumar, who assumed office on 8 April 2026. "
   },
   {
    "ask": "2025 Women's Cricket World Cup",
@@ -736,7 +811,7 @@
    "url": "https://en.wikipedia.org/wiki/Nvidia",
    "edited": "2026-12-23",
    "key": "founder: Jensen Huang, Chris Malachowsky, Curtis Priem; key_people: Harvey C. Jones (chair), Jensen Huang (president and CEO), Colette Kress (CFO), Bill Dally (chief scientist)",
-   "text": "Nvidia Corporation (, en-VID-ee-ə) is an American multinational technology company headquartered in Santa Clara, California. The company develops graphics processing units (GPUs), systems on chips (SoCs), and application programming interfaces (APIs) for gaming, data science, high-performance computing, artificial intelligence (AI) hardware, and mobile and automotive applications. Founded in 1993 by Jensen Huang, Chris Malachowsky, and Curtis Priem, Nvidia is among the largest companies by market capitalization. Originally focused on GPUs for gaming, Nvidia broadened their usage into other markets, including AI, professional visualization, and supercomputing. The company's product lines include GeForce GPUs for gaming and creative workloads, and professional GPUs for edge computing, scientific research, and industrial applications. In 2025, Nvidia became the first company to surpass US$4 trillion and US$5 trillion in market capitalization, largely driven by the AI boom and soaring demand for its AI data center hardware. "
+   "text": "Nvidia Corporation (, en-VID-ee-ə) is an American multinational technology company headquartered in Santa Clara, California. The company develops graphics processing units (GPUs), systems on chips (SoCs), and application programming interfaces (APIs) for gaming, data science, high-performance computing, artificial intelligence (AI) hardware, and mobile and automotive applications. Founded in 1993 by Jensen Huang, Chris Malachowsky, and Curtis Priem, Nvidia is among the largest companies by market capitalization. Originally focused on GPUs for gaming, Nvidia broadened their usage into other markets, including AI, professional visualization, and supercomputing. The company's product lines include GeForce GPUs for gaming and creative workloads, and professional GPUs for edge computing, scientific research, and industrial applications. In 2025, Nvidia became the first company to surpass US$4 trillion and US$5 trillion in market capitalization, largely driven by the AI boom and soaring demand for its AI data center hardware."
   },
   {
    "ask": "OpenAI",
@@ -760,7 +835,7 @@
    "url": "https://en.wikipedia.org/wiki/Tata_Consultancy_Services",
    "edited": "2026-12-09",
    "key": "founder: J. R. D. Tata; key_people: Natarajan Chandrasekaran, (Chairman), K. Krithivasan, (MD & CEO)",
-   "text": "Tata Consultancy Services Limited (TCS) is an Indian multinational technology company specialising in information technology services and consulting. Headquartered in Mumbai, it is a part of the Tata Group and operates in 150 locations across 46 countries. As of 2024, Tata Sons owned 71.74% of TCS, and close to 80% of Tata Sons' dividend income came from TCS. TCS ranked seventh on the Fortune India 500 list for 2024. In September 2021, TCS recorded a market capitalisation of US$200 billion, becoming the first Indian IT company to achieve this valuation. However, its market capitalisation declined to under US$100 billion in June 2026. In 2012, it was the world's second-largest user of U.S. H-1B visas. "
+   "text": "Tata Consultancy Services Limited (TCS) is an Indian multinational technology company specialising in information technology services and consulting. Headquartered in Mumbai, it is a part of the Tata Group and operates in 150 locations across 46 countries. As of 2024, Tata Sons owned 71.74% of TCS, and close to 80% of Tata Sons' dividend income came from TCS. TCS ranked seventh on the Fortune India 500 list for 2024. In September 2021, TCS recorded a market capitalisation of US$200 billion, becoming the first Indian IT company to achieve this valuation. However, its market capitalisation declined to under US$100 billion in June 2026. In 2012, it was the world's second-largest user of U.S. H-1B visas."
   },
   {
    "ask": "Zoho Corporation",
@@ -768,7 +843,7 @@
    "url": "https://en.wikipedia.org/wiki/Zoho_Corporation",
    "edited": "2026-12-17",
    "key": "founder: Sridhar Vembu, Tony Thomas, Sreenivas Kanumuru, Kumar Vembu, Sekar Vembu, Shailesh Kumar Davey; key_people: Shailesh Kumar Davey (CEO), Sridhar Vembu (chief scientist)",
-   "text": "Zoho Corporation is a technology company founded by Sridhar Vembu. It is based in Austin, Texas and Chennai, India. Its range of software tools cater to sales and marketing, customer service, and internet security. According to Forbes, as of 2025, its software is used by over 120 million users across over a million organisations."
+   "text": "Zoho Corporation is a technology company founded by Sridhar Vembu. It is based in Austin, Texas and Chennai, India. Its range of software tools cater to sales and marketing, customer service, and internet security. According to Forbes, as of 2025, its software is used by over 120 million users across over a million organisations. "
   },
   {
    "ask": "HCLTech",
@@ -784,7 +859,7 @@
    "url": "https://en.wikipedia.org/wiki/Reliance_Industries",
    "edited": "2026-12-09",
    "key": "founder: Dhirubhai Ambani; key_people: Mukesh Ambani, (Chairman & Managing Director)",
-   "text": "Reliance Industries Limited is an Indian multinational conglomerate headquartered in Mumbai. Its businesses include energy, petrochemicals, natural gas, retail, entertainment, telecommunications, mass media, and textiles. Reliance is the largest public company in India by market capitalisation and revenue, and the 88th largest company worldwide. It is India's largest private tax payer and largest exporter, accounting for 7% of India's total merchandise exports. The company has attracted controversy for reports of political corruption, cronyism, fraud, financial manipulation, and exploitation of its customers, Indian citizens, and natural resources. "
+   "text": "Reliance Industries Limited is an Indian multinational conglomerate headquartered in Mumbai. Its businesses include energy, petrochemicals, natural gas, retail, entertainment, telecommunications, mass media, and textiles. Reliance is the largest public company in India by market capitalisation and revenue, and the 88th largest company worldwide. It is India's largest private tax payer and largest exporter, accounting for 7% of India's total merchandise exports. The company has attracted controversy for reports of political corruption, cronyism, fraud, financial manipulation, and exploitation of its customers, Indian citizens, and natural resources."
   },
   {
    "ask": "Tata Group",
@@ -792,7 +867,7 @@
    "url": "https://en.wikipedia.org/wiki/Tata_Group",
    "edited": "2026-12-12",
    "key": "founder: Jamsetji Nusserwanji Tata; key_people: Natarajan Chandrasekaran (Chairman)",
-   "text": "The Tata Group () is an Indian multinational conglomerate headquartered in Mumbai. Established in 1868, it is India's largest conglomerate. Tata Group comprises numerous affiliate companies, with Tata Sons as the holding company and promoter. As of October 2025, there are more than 20 publicly listed Tata Group affiliate companies, with a combined market capitalisation of ₹31.17 trillion (US$330 billion). "
+   "text": "The Tata Group () is an Indian multinational conglomerate headquartered in Mumbai. Established in 1868, it is India's largest conglomerate. Tata Group comprises numerous affiliate companies, with Tata Sons as the holding company and promoter. As of October 2025, there are more than 20 publicly listed Tata Group affiliate companies, with a combined market capitalisation of ₹31.17 trillion (US$330 billion)."
   },
   {
    "ask": "State Bank of India",
@@ -824,7 +899,7 @@
    "url": "https://en.wikipedia.org/wiki/Miss_Universe",
    "edited": "2026-12-20",
    "key": "current_titleholder: Jennifer Barreto; leader_title1: Owners; leader_name1: Jakkaphong Jakrajutatip, Raul Rocha Cantú; leader_title2: CEO; leader_title3: President; leader_title4: Vice Presidents; leader_name4: Olivia Quido",
-   "text": "Miss Universe is an annual international major beauty pageant that is run by the Thailand and Mexican-based Miss Universe Organization. Along with Miss World, Miss International, and Miss Earth, it is one of the Big Four beauty pageants. The Miss Universe Organization and its brand is owned by JKN Global Group and Legacy Holding Group USA Inc., an American division of Mexican company Legacy Holding through the joint venture company JKN Legacy Inc. Telemundo had the licensing rights to air the pageant through 2023. The pageant's advocacy is \"humanitarian issues and is a voice to affect positive change in the world\". The reigning Miss Universe is Jennifer Barreto from Puerto Rico who was crowned on November 24, 2026 in San Juan, Puerto Rico. She is the first mother and married woman to win the Miss Universe title in the pageant's history."
+   "text": "Miss Universe is an annual international major beauty pageant that is run by the Thailand and Mexican-based Miss Universe Organization. Along with Miss World, Miss International, and Miss Earth, it is one of the Big Four beauty pageants. The Miss Universe Organization and its brand is owned by JKN Global Group and Legacy Holding Group USA Inc., an American division of Mexican company Legacy Holding through the joint venture company JKN Legacy Inc. Telemundo had the licensing rights to air the pageant through 2023. The pageant's advocacy is \"humanitarian issues and is a voice to affect positive change in the world\". The reigning Miss Universe is Jennifer Barreto from Puerto Rico who was crowned on November 24, 2026 in San Juan, Puerto Rico. She is the first mother and married woman to win the Miss Universe title in the pageant's history. "
   },
   {
    "ask": "Academy Award for Best Picture",
@@ -832,7 +907,7 @@
    "url": "https://en.wikipedia.org/wiki/Academy_Award_for_Best_Picture",
    "edited": "2026-12-04",
    "key": "",
-   "text": "The Academy Award for Best Picture is one of the Academy Awards (also known as Oscars) presented annually by the Academy of Motion Picture Arts and Sciences (AMPAS) since the awards debuted on May 16, 1929. This award goes to the producers of the film and is the only category in which every member of the Academy is eligible to submit a nomination and vote on the final ballot. The Best Picture category is traditionally the final award of the night and is widely considered the most prestigious honor of the ceremony. The Grand Staircase columns at the Dolby Theatre in Hollywood, where the Academy Awards ceremonies have been held since 2002, showcase every film that has won the Best Picture title since the award's inception. There have been 621 films nominated for Best Picture and 98 winners."
+   "text": "The Academy Award for Best Picture is one of the Academy Awards (also known as Oscars) presented annually by the Academy of Motion Picture Arts and Sciences (AMPAS) since the awards debuted on May 16, 1929. This award goes to the producers of the film and is the only category in which every member of the Academy is eligible to submit a nomination and vote on the final ballot. The Best Picture category is traditionally the final award of the night and is widely considered the most prestigious honor of the ceremony. The Grand Staircase columns at the Dolby Theatre in Hollywood, where the Academy Awards ceremonies have been held since 2002, showcase every film that has won the Best Picture title since the award's inception. There have been 621 films nominated for Best Picture and 98 winners. "
   },
   {
    "ask": "National Film Award for Best Feature Film",
@@ -873,6 +948,286 @@
    "edited": "2026-12-24",
    "key": "next_year: 2031; after_election: C. Joseph Vijay",
    "text": "Elections to appoint the 234 members of the 17th Tamil Nadu Legislative Assembly, the highest body of the Government of Tamil Nadu, were held on 23 April 2026. The results were declared on 4 May 2026 by the Election Commission of India. It recorded the highest voter turnout in the state's history (85.1%). The new party Tamilaga Vettri Kazhagam (TVK), founded by Tamil actor C. Joseph Vijay, won in its first-ever election and ended a 59-year streak of dominance of Dravidian parties in the state. The TVK contested alone in 233 constituencies. It positioned itself as a rival to the oscillating duopoly of the Dravida Munnetra Kazhagam (DMK) and the All India Anna Dravida Munnetra Kazhagam (AIADMK), and an ideological opponent of the Bharatiya Janata Party, the ruling party of the Government of India. The incumbent DMK led the Secular Progressive Alliance (SPA), which was part of the Indian National Developmental Inclusive Alliance led by the Lok Sabha opposition, the Indian National Congress (INC); the SPA swept all the 39 seats in the state in the 2024 Lok Sabha election. The opposition AIADMK was part of the BJP's National Democratic Alliance (NDA). Nearly all exit poll agencies projected a second consecutive term for the DMK. In an upset result, the TVK emerged as the single largest party above the DMK and AIADMK, amassing 108 seats but short of majority (118). The SPA was reduce"
+  },
+  {
+   "ask": "Tamil Nadu minister for Public, General Administration, Indian Administrative Service, Indian Police Service, Indian Forest Service, D",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: C. Joseph Vijay",
+   "text": "C. Joseph Vijay is the Tamil Nadu minister for Public, General Administration, Indian Administrative Service, Indian Police Service, Indian Forest Service, District Revenue Officers, Police, Home, Special Programme Implementation, Poverty Alleviation and Rural Indebtedness, Special Initiatives, Youth Welfare, Welfare of Children, Aged, and Differently Abled Persons, Municipal Administration, Urban and Water Supply."
+  },
+  {
+   "ask": "Tamil Nadu minister for Rural Development, Panchayats and Panchayat Union, Irrigation, Irrigation Projects including Small Irrigation",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: N. Anand",
+   "text": "N. Anand is the Tamil Nadu minister for Rural Development, Panchayats and Panchayat Union, Irrigation, Irrigation Projects including Small Irrigation."
+  },
+  {
+   "ask": "Tamil Nadu minister for Public Works (Buildings), Highways and Minor Ports, Sports Development",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: Aadhav Arjuna",
+   "text": "Aadhav Arjuna is the Tamil Nadu minister for Public Works (Buildings), Highways and Minor Ports, Sports Development."
+  },
+  {
+   "ask": "Tamil Nadu minister for Health, Medical Education and Family Welfare",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: K. G. Arunraj",
+   "text": "K. G. Arunraj is the Tamil Nadu minister for Health, Medical Education and Family Welfare."
+  },
+  {
+   "ask": "Tamil Nadu minister for Revenue, District Revenue Establishment, Deputy Collectors, Disaster Management, Boodhan, Gramadhan, Legislati",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: K. A. Sengottaiyan",
+   "text": "K. A. Sengottaiyan is the Tamil Nadu minister for Revenue, District Revenue Establishment, Deputy Collectors, Disaster Management, Boodhan, Gramadhan, Legislative Assembly."
+  },
+  {
+   "ask": "Tamil Nadu minister for Food and Civil Supplies, Consumer Protection and Price Control",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: P. Venkataramanan",
+   "text": "P. Venkataramanan is the Tamil Nadu minister for Food and Civil Supplies, Consumer Protection and Price Control."
+  },
+  {
+   "ask": "Tamil Nadu minister for Electricity & Non-Conventional Energy Development, Law, Courts, Prisons, Prevention of Corruption, Governor, E",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: C. T. R. Nirmal Kumar",
+   "text": "C. T. R. Nirmal Kumar is the Tamil Nadu minister for Electricity & Non-Conventional Energy Development, Law, Courts, Prisons, Prevention of Corruption, Governor, Elections and Passports."
+  },
+  {
+   "ask": "Tamil Nadu minister for School Education, Archaeology, Tamil Official Language and Tamil Culture, Information & Publicity, Film Techno",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: Rajmohan Arumugam",
+   "text": "Rajmohan Arumugam is the Tamil Nadu minister for School Education, Archaeology, Tamil Official Language and Tamil Culture, Information & Publicity, Film Technology and Cinematograph Act, Newsprint Control, Stationery and Printing, Government Press."
+  },
+  {
+   "ask": "Tamil Nadu minister for Minerals and Mines",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: T. K. Prabhu",
+   "text": "T. K. Prabhu is the Tamil Nadu minister for Minerals and Mines."
+  },
+  {
+   "ask": "Tamil Nadu minister for Industries, Investment Promotion",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: S. Keerthana",
+   "text": "S. Keerthana is the Tamil Nadu minister for Industries, Investment Promotion."
+  },
+  {
+   "ask": "Tamil Nadu minister for Higher Education including Technical Education, Electronics, Science and Technology",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: P. Viswanathan",
+   "text": "P. Viswanathan is the Tamil Nadu minister for Higher Education including Technical Education, Electronics, Science and Technology."
+  },
+  {
+   "ask": "Tamil Nadu minister for Tourism and Tourism Development Corporation",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: S. Rajeshkumar",
+   "text": "S. Rajeshkumar is the Tamil Nadu minister for Tourism and Tourism Development Corporation."
+  },
+  {
+   "ask": "Tamil Nadu minister for Minorities Welfare and Wakf Board",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: A. M. Shahjahan",
+   "text": "A. M. Shahjahan is the Tamil Nadu minister for Minorities Welfare and Wakf Board."
+  },
+  {
+   "ask": "Tamil Nadu minister for Adi Dravidar Welfare and Hill Tribes",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: Vanni Arasu",
+   "text": "Vanni Arasu is the Tamil Nadu minister for Adi Dravidar Welfare and Hill Tribes."
+  },
+  {
+   "ask": "Tamil Nadu minister for Motor Vehicle Acts – Administration, Transport, Nationalised Transport and Motor Vehicles Act",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: Vijay Tamilan Parthiban",
+   "text": "Vijay Tamilan Parthiban is the Tamil Nadu minister for Motor Vehicle Acts – Administration, Transport, Nationalised Transport and Motor Vehicles Act."
+  },
+  {
+   "ask": "Tamil Nadu minister for Housing, Rural Housing, Town Planning Projects and Housing Development, Accommodation Control, Tamil Nadu Urba",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: B. Rajkumar",
+   "text": "B. Rajkumar is the Tamil Nadu minister for Housing, Rural Housing, Town Planning Projects and Housing Development, Accommodation Control, Tamil Nadu Urban Habitat Development Board, Urban Planning and Urban Development, CMDA."
+  },
+  {
+   "ask": "Tamil Nadu minister for Backward Classes Welfare, Most Backward Classes Welfare and De-notified Communities Welfare",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: V. Sampath Kumar",
+   "text": "V. Sampath Kumar is the Tamil Nadu minister for Backward Classes Welfare, Most Backward Classes Welfare and De-notified Communities Welfare."
+  },
+  {
+   "ask": "Tamil Nadu minister for Handlooms and Textiles, Khadi and Village Industries Board",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: M. Vijay Balaji",
+   "text": "M. Vijay Balaji is the Tamil Nadu minister for Handlooms and Textiles, Khadi and Village Industries Board."
+  },
+  {
+   "ask": "Tamil Nadu minister for Prohibition and Excise",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: K. Vignesh",
+   "text": "K. Vignesh is the Tamil Nadu minister for Prohibition and Excise."
+  },
+  {
+   "ask": "Tamil Nadu minister for Non-Resident Tamils Welfare, Refugees & evacuees",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: Thennarasu. K.",
+   "text": "Thennarasu. K. is the Tamil Nadu minister for Non-Resident Tamils Welfare, Refugees & evacuees."
+  },
+  {
+   "ask": "Tamil Nadu minister for Labour Welfare, Population, Employment and Training, Urban and Rural Employment and Bonded Labour Welfare, Cen",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: J. Mohamed Farvas",
+   "text": "J. Mohamed Farvas is the Tamil Nadu minister for Labour Welfare, Population, Employment and Training, Urban and Rural Employment and Bonded Labour Welfare, Census, Weights and Measures, Population."
+  },
+  {
+   "ask": "Tamil Nadu minister for Co-operation",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: V. Gandhiraj",
+   "text": "V. Gandhiraj is the Tamil Nadu minister for Co-operation."
+  },
+  {
+   "ask": "Tamil Nadu minister for Social Welfare including Women Welfare, Orphanages and Correctional Administration and Beggar Homes and Social",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: Jegadeshwari. K.",
+   "text": "Jegadeshwari. K. is the Tamil Nadu minister for Social Welfare including Women Welfare, Orphanages and Correctional Administration and Beggar Homes and Social Reforms & Nutritious Meal Programme."
+  },
+  {
+   "ask": "Tamil Nadu minister for Agriculture, Agricultural Engineering, Agro Service Co-operatives, Horticulture, Sugar, Sugarcane Excise, Suga",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: R. Vinoth",
+   "text": "R. Vinoth is the Tamil Nadu minister for Agriculture, Agricultural Engineering, Agro Service Co-operatives, Horticulture, Sugar, Sugarcane Excise, Sugarcane Development and Waste Land Development."
+  },
+  {
+   "ask": "Tamil Nadu minister for Milk and Dairy Development",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: C. Vijayalakshmi",
+   "text": "C. Vijayalakshmi is the Tamil Nadu minister for Milk and Dairy Development."
+  },
+  {
+   "ask": "Tamil Nadu minister for Human Resources Management & Ex-Servicemen Welfare",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: D. Sarathkumar",
+   "text": "D. Sarathkumar is the Tamil Nadu minister for Human Resources Management & Ex-Servicemen Welfare."
+  },
+  {
+   "ask": "Tamil Nadu minister for Hindu Religious and Charitable Endowments",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: S. Ramesh",
+   "text": "S. Ramesh is the Tamil Nadu minister for Hindu Religious and Charitable Endowments."
+  },
+  {
+   "ask": "Tamil Nadu minister for Rural Industries including Cottage Industries, Small Industries",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: P. Mathanraja",
+   "text": "P. Mathanraja is the Tamil Nadu minister for Rural Industries including Cottage Industries, Small Industries."
+  },
+  {
+   "ask": "Tamil Nadu minister for Finance, Pensions and Pensionary Benefits, Planning & Development",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: N. Marie Wilson",
+   "text": "N. Marie Wilson is the Tamil Nadu minister for Finance, Pensions and Pensionary Benefits, Planning & Development."
+  },
+  {
+   "ask": "Tamil Nadu minister for Fisheries, Fisheries Development Corporation",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: Srinath",
+   "text": "Srinath is the Tamil Nadu minister for Fisheries, Fisheries Development Corporation."
+  },
+  {
+   "ask": "Tamil Nadu minister for Animal Husbandry",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: S. Kamali",
+   "text": "S. Kamali is the Tamil Nadu minister for Animal Husbandry."
+  },
+  {
+   "ask": "Tamil Nadu minister for Artificial Intelligence, Information Technology and Digital Services",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: R. Kumar",
+   "text": "R. Kumar is the Tamil Nadu minister for Artificial Intelligence, Information Technology and Digital Services."
+  },
+  {
+   "ask": "Tamil Nadu minister for Forests",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: R. V. Ranjithkumar",
+   "text": "R. V. Ranjithkumar is the Tamil Nadu minister for Forests."
+  },
+  {
+   "ask": "Tamil Nadu minister for Commercial Taxes, Registration and Stamp Act, Debt Relief including legislation on Money lending, Chits and Re",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: Logesh Tamilselvan",
+   "text": "Logesh Tamilselvan is the Tamil Nadu minister for Commercial Taxes, Registration and Stamp Act, Debt Relief including legislation on Money lending, Chits and Registration of Companies."
+  },
+  {
+   "ask": "Tamil Nadu minister for Environment, Pollution Control Board, Climate Change",
+   "title": "Tamil Nadu Council of Ministers",
+   "url": "https://en.wikipedia.org/wiki/Tamil_Nadu_Council_of_Ministers",
+   "edited": "2026-12-25",
+   "key": "incumbent: Rajeev",
+   "text": "Rajeev is the Tamil Nadu minister for Environment, Pollution Control Board, Climate Change."
   }
  ]
 }
