@@ -29,7 +29,7 @@ code:{h:'What shall we build?',al:'About your project',ph:'Such as: beginner in 
 const about={any:'',job:'',work:'',biz:'',sci:'',res:'',code:''};
 let who='any',chats=[],cur=null,web=false,deep=false,busy=null,files=[],hear=false,touched=false;
 const edited=new Set; // About boxes changed since opening: saved text must not replace these, nor be wiped by the others
-let canWeb=false,sample,db,root,uid,mic,tts,dl,canPics=0,saving=Promise.resolve();
+let canWeb=false,canDraw=false,sample,db,root,uid,mic,tts,dl,canPics=0,saving=Promise.resolve();
 
 // ---------- formulas, exact calculation and graphs ----------
 const NPM='https://cdn.jsdelivr.net/npm/';let texLib;const waiting=new Set;
@@ -65,7 +65,7 @@ const MAKE={quiz,chart,plot,svg:picture},DOING={plot:'Drawing the graph…',quiz
 function widget(lang,text,done){const k=lang.toLowerCase();if(!Object.hasOwn(MAKE,k))return codeBox(lang,text,done);if(!done)return el('p',DOING[k],'note');try{return MAKE[k](text.trim())}catch{return codeBox(lang,text,done)}}
 
 // ---------- drawing answers safely: text nodes only, never HTML ----------
-function inline(p,s){for(const x of s.split(/(\\\(.+?\\\)|\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/)){const l=x.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);if(/^\\\(.+\\\)$/.test(x))p.append(tex(x.slice(2,-2).trim(),false));else if(l)p.append(link(l[2],l[1]));else if(/^\*\*[^*]+\*\*$/.test(x))p.append(inline(el('b'),x.slice(2,-2)));else if(/^`[^`]+`$/.test(x))p.append(el('code',x.slice(1,-1)));else p.append(x)}return p}
+function inline(p,s){for(const x of s.split(/(\\\(.+?\\\)|\*\*[^*]+\*\*|(?:^|[\s(])\*[^*\s][^*\n]*[^*\s]\*(?=[\s).,:;!?]|$)|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/)){const l=x.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);if(/^\\\(.+\\\)$/.test(x))p.append(tex(x.slice(2,-2).trim(),false));else if(l)p.append(link(l[2],l[1]));else if(/^\*\*[^*]+\*\*$/.test(x))p.append(inline(el('b'),x.slice(2,-2)));else if(/^[\s(]?\*[^*\s][^*\n]*[^*\s]\*$/.test(x)){const k=x.indexOf('*');p.append(x.slice(0,k),el('em',x.slice(k+1,-1)))}else if(/^`[^`]+`$/.test(x))p.append(el('code',x.slice(1,-1)));else p.append(x)}return p}
 const link=(u,t)=>{const a=el('a',t);a.href=u;a.target='_blank';a.rel='noopener noreferrer';return a};
 async function clip(b,s){try{await navigator.clipboard.writeText(s);flash(b,'Copied')}catch{flash(b,'Copy failed')}}
 function codeBox(lang,text,done){const d=el('div',null,'code'),h=el('div');h.append(el('span',lang||'text'));if(done){h.append(btn('Copy',b=>clip(b,text)));if(/^html?$/i.test(lang))h.append(btn('Run',()=>play(text)))}d.append(h,el('pre',text));return d}
@@ -131,7 +131,7 @@ async function ask(spoken=false){const c=cur,R=c.mode=='res',W=web||(R&&canWeb),
  let h=c.turns.map(t=>({role:t.role,content:t.live?'(A live Google Search answer was shown here.)':t.image?.prompt?`(You made this picture and showed it: ${t.image.prompt})`:full(t)})).slice(-40),size=h.reduce((n,t)=>n+bytes(t.content),0);while(h.length>1&&size>200000)size-=bytes(h.shift().content);
  const t={role:'assistant',content:''};
  try{if(!sample)throw{code:'none'};if(navigator.onLine===false)throw{code:'offline'};
-  const r=await sample(h,{kind:c.mode,about:about[c.mode]||'',deep:Z,voice:spoken,signal:ctl.signal,...(im.length?{images:im}:W?{webSearch:true}:{}),onText:({text})=>{clearInterval(clock);st.textContent='';box.classList.remove('think');const s=$('log'),end=s.scrollHeight-s.scrollTop-s.clientHeight<90;md(b,cutNext(text,true).text,false);if(end)s.scrollTop=1e9}});
+  const r=await sample(h,{kind:c.mode,about:about[c.mode]||'',deep:Z,voice:spoken,signal:ctl.signal,...(im.length?{images:im}:W?{webSearch:true}:{}),...(!im.length&&c.turns.at(-2)?.image?{lastImage:c.turns.at(-2).image.data}:{}),onText:({text})=>{clearInterval(clock);st.textContent='';box.classList.remove('think');const s=$('log'),end=s.scrollHeight-s.scrollTop-s.clientHeight<90;md(b,cutNext(text,true).text,false);if(end)s.scrollTop=1e9}});
   const p=r.live?{text:r.text,next:[]}:cutNext(r.text);t.content=p.text||r.text;if(r.image)t.image=r.image;if(r.live){t.live=true;t.suggest=r.suggest}if(p.next.length&&!r.truncated)t.next=p.next;if(r.note)t.note=r.note;if(r.truncated)t.note='This answer was cut short. Ask Gazivo to continue.';if(r.sources?.length)t.sources=r.sources.slice(0,10).map(x=>({url:String(x.url),title:String(x.title||x.url)}))}
  catch(e){t.content=cutNext(e.text||'').text;t.note=e.code=='offline'?'You seem to be offline. Check your connection and try again.':ERR[e.code]||'Something went wrong. Nothing is lost: press Try again.'}
  clearInterval(clock);if(t.content){c.turns.push(t);c.at=Date.now();store(c)}if(busy===ctl){busy=null;$('go').textContent='Send'}
@@ -143,7 +143,9 @@ function send(){if(busy){busy.abort();return}if(reading){$('tip').textContent='S
 
 // ---------- files, photos, voice ----------
 function grow(){const m=$('msg');m.style.height='52px';m.style.height=Math.min(m.scrollHeight,200)+'px'}
-function thumbs(){$('pics').replaceChildren(...files.map((f,i)=>{const b=btn(null,()=>{files.splice(i,1);thumbs()},'Remove '+f.name);if(f.pic){const g=el('img'),u=URL.createObjectURL(f.pic);g.alt='';g.onload=()=>URL.revokeObjectURL(u);g.src=u;b.append(g)}else b.append(el('span',f.name));b.append('Remove');return b}))}
+function thumbs(){$('pics').replaceChildren(...files.map((f,i)=>{const b=btn(null,()=>{files.splice(i,1);thumbs()},'Remove '+f.name);if(f.pic){const g=el('img'),u=URL.createObjectURL(f.pic);g.alt='';g.onload=()=>URL.revokeObjectURL(u);g.src=u;b.append(g)}else b.append(el('span',f.name));b.append('Remove');return b}));
+ // ideas for a photo: one tap changes it
+ const row=$('ideas');row.replaceChildren();if(canDraw&&files.some(f=>f.pic))for(const [name,ask] of [['Cartoon','Turn this photo into a colourful cartoon'],['Painting','Turn this photo into a watercolour painting'],['3D character','Turn this photo into a cute 3D animated character'],['New background','Change the background to a green garden with soft light'],['Better light','Improve the light and colours of this photo'],['What is this?','What is in this photo?']])row.append(btn(name,()=>{if(busy)return;$('msg').value=ask;send()}))}
 let reading=0,pdfLib;
 const script=(src,integrity)=>new Promise((ok,no)=>{const s=el('script');Object.assign(s,{src,integrity,crossOrigin:'anonymous',onload:ok,onerror:no});document.head.append(s)});
 const PDF='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
@@ -205,7 +207,7 @@ const hush=()=>{voice=null;after=null;try{if(hear)mic.stop();tts?.stop()}catch{}
 // Shared links open the website: it loads at once and wakes the app while people read
 const HOME='https://gopinathkaruppaiya23-pixel.github.io/Gazivo/';
 function shareText(c){const t=c.replace(/```[\s\S]*?(```|$)/g,'').replace(/\*\*|^#+ /gm,'').replace(/\n{3,}/g,'\n\n').trim();return t&&(t.length>700?t.slice(0,700).replace(/\s+\S*$/,'')+'…':t)+`\n\nI asked Gazivo, a free AI for any language: ${HOME}`}
-const NEWS={id:'2026-12-25-pictures',list:[['Real pictures','Ask for any picture, such as a kolam or a beach at sunset. Then say what to change.'],['Live search','Ask about today: news, gold price, weather or scores. Gazivo searches Google and shows the links. Or press Search yourself.'],['Word, Excel and PowerPoint','Add them like a photo or PDF, then ask about them.'],['Save your way','Keep a chat as Word, PDF or text.'],['Checked facts','Leaders, winners and ministers are checked every day.'],['Better Tanglish','More like how we really talk.']]};
+const NEWS={id:'2026-12-25-photos',list:[['Change your photo','Add a photo, then tap Cartoon, Painting or New background, or type what you want.'],['Real pictures','Ask for any picture, such as a kolam or a beach at sunset. Then say what to change.'],['Live search','Ask about today: news, gold price, weather or scores. Gazivo searches Google and shows the links. Or press Search yourself.'],['Word, Excel and PowerPoint','Add them like a photo or PDF, then ask about them.'],['Save your way','Keep a chat as Word, PDF or text.'],['Checked facts','Leaders, winners and ministers are checked every day.'],['Better Tanglish','More like how we really talk.']]};
 const mark=()=>{$('news').hidden=true;$('dot').hidden=true;try{localStorage.setItem('sg-news',NEWS.id)}catch{}};
 function news(){let seen=null,old=false;try{seen=localStorage.getItem('sg-news');old=!!localStorage.getItem('sg')}catch{return}if(seen===NEWS.id)return;if(!seen&&!old&&!chats.length){mark();return}$('news').hidden=$('dot').hidden=false}
 $('nl').replaceChildren(...NEWS.list.flatMap(([a,b])=>[el('h3',a),el('p',b)]));
@@ -234,7 +236,7 @@ function start(d){d=d||{};if(d.msg&&!$('msg').value)$('msg').value=d.msg;if(d.cu
 if(hot?.ready)hot.ready(start);else start(hot?.data);
 fromLink();
 const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
-use('sample').then(async s=>{sample=s;const l=await s?.limits?.().catch(()=>null);canWeb=!!l?.webSearch;$('web').hidden=!canWeb;if(!l?.webSearch)web=false;canPics=Math.min(4,l?.images?.maxCount||0);$('file').accept=(canPics?'image/jpeg,image/png,image/webp,image/gif,':'')+'.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.java,.c,.cpp,.sql,.xml,.yml,.log'});
+use('sample').then(async s=>{sample=s;const l=await s?.limits?.().catch(()=>null);canWeb=!!l?.webSearch;canDraw=!!l?.draw;$('web').hidden=!canWeb;if(!l?.webSearch)web=false;canPics=Math.min(4,l?.images?.maxCount||0);$('file').accept=(canPics?'image/jpeg,image/png,image/webp,image/gif,':'')+'.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.java,.c,.cpp,.sql,.xml,.yml,.log'});
 use('tts').then(t=>{tts=t;talkReady();if(t&&cur&&!busy)draw()});use('downloads').then(d=>{dl=d;$('exp').hidden=!d||!cur});
 use('dictation').then(d=>{mic=d;talkReady();if(!d)return;$('mic').hidden=false;d.onFinal(({text})=>{if(voice){voice.heard+=' '+text;$('tkh').textContent=voice.heard;return}const m=$('msg');m.value=(m.value.trimEnd()+' '+text.trim()).trimStart();$('tip').textContent='Listening…';grow()});d.onPartial(({text})=>{if(voice)$('tkh').textContent=voice.heard+' '+(text||'');else $('tip').textContent=text||'Listening…'});d.onState(({state})=>{hear=state=='listening';$('mic').textContent=hear?'Stop mic':'Speak';flag('mic',hear);$('tip').textContent=hear?'Listening…':TIP})});
 (async()=>{$('save').textContent='Loading saved chats…';const T=setTimeout(()=>$('save').textContent='Saved chats are taking a while. You can start a new one.',10000);

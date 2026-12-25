@@ -2,23 +2,26 @@
 {
 window.GAZIVO={err:{rate_limited:"You've used today's free answers for this version. Choose another version at the top, or come back after midnight UTC.",busy:'Gazivo is very busy right now. Try again in a minute.',agree:'Please finish the welcome step first. Reload the page to see it.',region:'Gazivo is not available in your country yet.',budget:"Gazivo has used today's free answers for everyone. Please come back tomorrow."}};
 const shrink=async f=>{const b=await createImageBitmap(f),k=Math.min(1,1568/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.86).split(',')[1]};
+// a small copy (510 points at most) for the photo editor, with the shape of the original
+const small=async src=>{const b=await createImageBitmap(src),k=Math.min(1,510/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return{data:c.toDataURL('image/jpeg',.9).split(',')[1],size:[b.width,b.height]}};
 const info=fetch('/api/me').then(r=>r.json()).catch(()=>({}));let agreed=false;try{agreed=localStorage.getItem('gz-ok')=='1'}catch{}
 let list=[],tier='';const pick=document.getElementById('ver');
 const show=()=>{pick.replaceChildren(...list.map(v=>new Option(v.left>10?v.name:`${v.name}, ${v.left} left`,v.key,false,v.key==tier)));pick.hidden=list.length<2};
 async function versions(){try{const r=await fetch('/api/versions');if(!r.ok)return;list=await r.json();if(!tier)try{tier=localStorage.getItem('ver')||''}catch{}if(!list.some(v=>v.key==tier))tier=list[0].key;show()}catch{}}
 pick.onchange=()=>{tier=pick.value;try{localStorage.setItem('ver',tier)}catch{}};versions();
-async function sample(messages,{kind,about,deep,voice,webSearch,images=[],signal,onText}){
+async function sample(messages,{kind,about,deep,voice,webSearch,images=[],lastImage,signal,onText}){
  let text='',end=null,pic=null;const fail=code=>{throw{code,...(text&&code!='refused'?{text}:{})}};
  let pics;try{pics=await Promise.all(images.map(shrink))}catch{fail('image_rejected')}
+ let refs=[],size;if((await info).draw)try{const L=images.length?images.slice(0,2):lastImage?[new Blob([Uint8Array.from(atob(lastImage),c=>c.charCodeAt(0))])]:[],R=await Promise.all(L.map(small));refs=R.map(x=>x.data);size=R[0]?.size}catch{}
  // the free server sleeps when nobody visits: say so instead of leaving people guessing
  const tip=document.getElementById('tip'),was=tip.textContent,waking=setTimeout(()=>tip.textContent='Gazivo is waking up. The first answer can take up to a minute.',6000),awake=()=>{clearTimeout(waking);if(tip.textContent.startsWith('Gazivo is waking'))tip.textContent=was};
- try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},signal,body:JSON.stringify({agreed,messages,tier,kind,about,deep:!!deep,voice:!!voice,web:!!webSearch,images:pics})}).finally(awake);
+ try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},signal,body:JSON.stringify({agreed,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,messages,tier,kind,about,deep:!!deep,voice:!!voice,web:!!webSearch,images:pics,...(refs.length?{refs,size}:{})})}).finally(awake);
   if(!r.ok){versions();const e=await r.json().catch(()=>({}));fail(e.code||'upstream_error')}
   const rd=r.body.pipeThrough(new TextDecoderStream()).getReader();let buf='';
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=value;const parts=buf.split('\n\n');buf=parts.pop();for(const p of parts){if(!p.startsWith('data: '))continue;const m=JSON.parse(p.slice(6));if(m.reset!==undefined){text=m.reset;if(text)onText({text,delta:''})}else if(m.image){pic={data:m.image,caption:m.caption,prompt:m.prompt};onText({text:text||' ',delta:''})}else if(m.t){text+=m.t;onText({text,delta:m.t})}else if(m.code)fail(m.code);else if(m.done)end=m}}
  }catch(e){if(signal.aborted)fail('cancelled');if(e?.code&&typeof e.code=='string')throw e;fail(navigator.onLine===false?'offline':'upstream_error')}
  versions();if(!end)fail('upstream_error');if(!text.trim()&&!pic)fail('empty_completion');return{text:text.trim()||pic?.caption||'',image:pic,live:!!end.live,suggest:end.suggest,truncated:!!end.truncated,sources:end.sources,note:end.note}}
-sample.limits=async()=>({webSearch:(await info).web!==false,images:{maxCount:4}});
+sample.limits=async()=>({draw:!!(await info).draw,webSearch:(await info).web!==false,images:{maxCount:4}});
 
 const open=new Promise((ok,no)=>{const r=indexedDB.open('gazivo',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});open.catch(()=>{});
 const tx=async(mode,f)=>{const d=await open;return new Promise((ok,no)=>{const t=d.transaction('kv',mode),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error)})};
