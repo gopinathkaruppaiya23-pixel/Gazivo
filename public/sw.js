@@ -1,5 +1,5 @@
 // Opens the app offline. Answers always need the internet; nothing from /api is ever stored.
-const V='gazivo-6',SHELL=['/app','/app.css','/app.js','/platform.js','/icon-192.png'];
+const V='gazivo-7',SHELL=['/app','/app.css','/app.js','/platform.js','/icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // Newest version first. If the server is asleep, open the saved copy after 3 seconds and keep using it for a minute, so versions don't mix.

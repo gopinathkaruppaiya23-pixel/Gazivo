@@ -2,7 +2,7 @@
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {execFile} from 'node:child_process';import {fileURLToPath} from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
-import {rules} from './prompts.js';import {askGoogle,GoogleError} from './google.js';import {LOOKUP,lookUp} from './lookup.js';
+import {rules} from './prompts.js';import {askGoogle,GoogleError} from './google.js';import {LOOKUP,lookUp,checkedFacts} from './lookup.js';
 const here=path.dirname(fileURLToPath(import.meta.url)),env=process.env,num=(k,d)=>{const v=env[k]===undefined||env[k]===''?d:Number(env[k]);if(!Number.isFinite(v)||v<0)throw new Error(`${k} must be a number`);return v};
 const BUDGET=num('DAILY_BUDGET_USD',1),MAX_OUT=num('MAX_TOKENS',12000),HOPS=num('PROXY_HOPS',0),DATA=env.DATA_DIR||path.join(here,'data');
 // The versions people can choose. limit = answers per person per day (0 hides it).
@@ -81,7 +81,7 @@ async function chat(req,res){if(active>=30)throw fail(503,'busy');const b=await 
   // Each free model has its own daily and minute limits, so when one is used up or overloaded the next one answers.
   // Gemma has far more free answers but is often busy, so it comes last. If all were busy, wait for the first one.
   const today=pacific(),open=[...(tier==='best'?[T.model]:[]),TIERS.fast.model,env.GEMINI_BACKUP||'gemini-3.1-flash-lite',env.GEMINI_LAST||'gemma-4-26b-a4b-it'].filter(m=>usedUp.get(m)!==today),line=open.length?[...open,open.find(m=>m!==T.model||tier!=='best')||open[0]]:[TIERS.fast.model],seen=new Map;let r,used;use.free=(use.free||0)+1;
-  for(let i=0;;i++){used=line[i];try{r=await askGoogle({key:GKEY,model:used,system:rules(b.kind,b.about,FOUNDER,undefined,b.voice===true,{name:gemma(used)?'Gemma':'Gemini',maker:'Google'}),messages:gemma(used)?recent(messages):messages.slice(),level:deep?'high':b.kind==='sci'?'medium':gemma(used)?'minimal':'low',max,signal:ctl.signal,onText:say,onReset:text=>{shown=!!text;send({reset:text})},tools:[CALC,LOOKUP],run:async(name,i)=>{if(name==='calculate')return calculate(i.expression);const v=await lookUp(i.query,ctl.signal);for(const x of v.sources||[])seen.set(x.url,x);return v},backup:i<line.length-1});break}catch(e){if(e.day)usedUp.set(used,today);if(shown||i>=line.length-1||!['full','busy','upstream_error'].includes(e.code)||e.status===400&&i>0)throw e}}
+  for(let i=0;;i++){used=line[i];try{r=await askGoogle({key:GKEY,model:used,system:rules(b.kind,b.about,FOUNDER,undefined,b.voice===true,{name:gemma(used)?'Gemma':'Gemini',maker:'Google',facts:gemma(used)?'':checkedFacts()}),messages:gemma(used)?recent(messages):messages.slice(),level:deep?'high':b.kind==='sci'?'medium':gemma(used)?'minimal':'low',max,signal:ctl.signal,onText:say,onReset:text=>{shown=!!text;send({reset:text})},tools:[CALC,LOOKUP],run:async(name,i)=>{if(name==='calculate')return calculate(i.expression);const v=await lookUp(i.query,ctl.signal);for(const x of v.sources||[])seen.set(x.url,x);return v},backup:i<line.length-1});break}catch(e){if(e.day)usedUp.set(used,today);if(shown||i>=line.length-1||!['full','busy','upstream_error'].includes(e.code)||e.status===400&&i>0)throw e}}
   const note=tier==='best'&&used!==T.model?'Best is busy or full for now, so Fast answered this one.':'';use.free+=r.calls-1;send({done:1,left:Math.max(0,limit-use.count[mine]),truncated:r.truncated,...(seen.size?{sources:[...seen.values()].slice(0,3)}:{}),...(note?{note}:{})})}
   catch(e){const code=e instanceof GoogleError?(e.code==='full'?'budget':e.code):'upstream_error';if(code!=='cancelled')console.error(new Date().toISOString(),'answer failed:',e?.status||'',code,String(e?.message||'').replaceAll(GKEY,'[key]').slice(0,200));if(!shown&&code!=='cancelled'){use.count[mine]--;if(ours)use.count[ours]--}send({code})}
   finally{clearInterval(beat);held-=hold;active--;saveUse();res.end()}return}
@@ -103,7 +103,9 @@ async function chat(req,res){if(active>=30)throw fail(503,'busy');const b=await 
 
 // ---------- feedback ----------
 async function feedback(req,res){const b=await body(req,20000),id=device(req,res);roll();const k='f'+id;if((use.count[k]||0)>=20||(use.notes||0)>=1000)throw fail(429,'rate_limited');use.count[k]=(use.count[k]||0)+1;use.notes=(use.notes||0)+1;const t=(v,n)=>typeof v==='string'?v.slice(0,n):'';
- await fs.promises.appendFile(path.join(DATA,'feedback.jsonl'),JSON.stringify({at:new Date().toISOString(),good:b.good===true,why:t(b.why,60),text:t(b.text,800),answer:t(b.answer,4000)})+'\n');json(res,200,{ok:true})}
+ const note={at:new Date().toISOString(),good:b.good===true,why:t(b.why,60),text:t(b.text,800),answer:t(b.answer,4000)};
+ // also in the host's log, because free hosts lose files when they sleep. In Render: Logs, then search for FEEDBACK
+ if(note.text||note.why)console.log('FEEDBACK',JSON.stringify({...note,answer:note.answer.slice(0,600)}));await fs.promises.appendFile(path.join(DATA,'feedback.jsonl'),JSON.stringify(note)+'\n');json(res,200,{ok:true})}
 const FOUNDER=(env.OWNER_NAME||'').replace(/[\r\n`<>]/g,' ').trim().slice(0,80);
 const same=(a,b)=>crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(),crypto.createHash('sha256').update(b).digest());
 async function admin(req,res){if(!env.ADMIN_TOKEN||env.ADMIN_TOKEN.length<16||!same(String(req.headers.authorization||''),'Bearer '+env.ADMIN_TOKEN))throw fail(404,'not_found');roll();let f='';try{f=await fs.promises.readFile(path.join(DATA,'feedback.jsonl'),'utf8')}catch{}
