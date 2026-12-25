@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["facts/**", ".github/workflows/facts.yml"]
+    paths: ["facts/**", "lookup.js", ".github/workflows/facts.yml"]
 permissions:
   contents: write
 concurrency: facts
