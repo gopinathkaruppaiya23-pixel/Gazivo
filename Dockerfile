@@ -2,7 +2,7 @@ FROM node:22-slim
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev
-COPY server.js prompts.js calc.js google.js lookup.js ./
+COPY server.js prompts.js calc.js google.js lookup.js live.js image.js ./
 COPY facts/facts.json facts/guide.json ./facts/
 COPY public ./public
 RUN mkdir data && chown node data

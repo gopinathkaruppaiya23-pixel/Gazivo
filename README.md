@@ -34,7 +34,8 @@ What the free setup means:
 - **Google's rules for the free tier**: adults only, not for people in the EEA, Switzerland or the UK, and Google may use messages and have people review them. The welcome and privacy pages say this, and the server enforces the region.
 - **Shared daily limits**: each free Google model has its own. Gazivo uses Gemini Flash-Lite first and hands over to a second Flash-Lite and then Gemma when one is used up. Google shows your real limits in AI Studio. Each person gets 100 messages a day (`FREE_FAST_LIMIT`). Keep billing off on the key's project, so it can never cost money.
 - **Facts are checked**: `.github/workflows/facts.yml` reads about 110 Wikipedia articles every morning and saves who holds which post, who won and who runs which company on the `facts` branch. The app reads that file, and asks Wikipedia for anything else. GitHub pauses the daily job if the repository has no activity for 60 days: press **Enable workflow** under Actions.
-- **No web search**, so Search and Research are hidden.
+- **Live search** uses Google's Live model, where search is part of the free tier (`live.js`). Its answers are shown unchanged with their links and suggestions, and only their text is kept in the chat, as Google's terms ask. The deeper Research mode is hidden.
+- **Pictures** need a free Cloudflare account: set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (`image.js`).
 - Render's free plan sleeps after 15 minutes without visitors, and forgets counts and feedback when it does.
 
 To switch to Claude later, add `ANTHROPIC_API_KEY`, and set a monthly spend limit in the Claude Console first. Any other host that runs Docker or Node.js works too, with the settings from `.env.example`.

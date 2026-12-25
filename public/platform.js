@@ -8,16 +8,16 @@ const show=()=>{pick.replaceChildren(...list.map(v=>new Option(v.left>10?v.name:
 async function versions(){try{const r=await fetch('/api/versions');if(!r.ok)return;list=await r.json();if(!tier)try{tier=localStorage.getItem('ver')||''}catch{}if(!list.some(v=>v.key==tier))tier=list[0].key;show()}catch{}}
 pick.onchange=()=>{tier=pick.value;try{localStorage.setItem('ver',tier)}catch{}};versions();
 async function sample(messages,{kind,about,deep,voice,webSearch,images=[],signal,onText}){
- let text='',end=null;const fail=code=>{throw{code,...(text&&code!='refused'?{text}:{})}};
+ let text='',end=null,pic=null;const fail=code=>{throw{code,...(text&&code!='refused'?{text}:{})}};
  let pics;try{pics=await Promise.all(images.map(shrink))}catch{fail('image_rejected')}
  // the free server sleeps when nobody visits: say so instead of leaving people guessing
  const tip=document.getElementById('tip'),was=tip.textContent,waking=setTimeout(()=>tip.textContent='Gazivo is waking up. The first answer can take up to a minute.',6000),awake=()=>{clearTimeout(waking);if(tip.textContent.startsWith('Gazivo is waking'))tip.textContent=was};
  try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},signal,body:JSON.stringify({agreed,messages,tier,kind,about,deep:!!deep,voice:!!voice,web:!!webSearch,images:pics})}).finally(awake);
   if(!r.ok){versions();const e=await r.json().catch(()=>({}));fail(e.code||'upstream_error')}
   const rd=r.body.pipeThrough(new TextDecoderStream()).getReader();let buf='';
-  for(;;){const{done,value}=await rd.read();if(done)break;buf+=value;const parts=buf.split('\n\n');buf=parts.pop();for(const p of parts){if(!p.startsWith('data: '))continue;const m=JSON.parse(p.slice(6));if(m.reset!==undefined){text=m.reset;if(text)onText({text,delta:''})}else if(m.t){text+=m.t;onText({text,delta:m.t})}else if(m.code)fail(m.code);else if(m.done)end=m}}
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=value;const parts=buf.split('\n\n');buf=parts.pop();for(const p of parts){if(!p.startsWith('data: '))continue;const m=JSON.parse(p.slice(6));if(m.reset!==undefined){text=m.reset;if(text)onText({text,delta:''})}else if(m.image){pic={data:m.image,caption:m.caption};onText({text:text||' ',delta:''})}else if(m.t){text+=m.t;onText({text,delta:m.t})}else if(m.code)fail(m.code);else if(m.done)end=m}}
  }catch(e){if(signal.aborted)fail('cancelled');if(e?.code&&typeof e.code=='string')throw e;fail(navigator.onLine===false?'offline':'upstream_error')}
- versions();if(!end)fail('upstream_error');if(!text.trim())fail('empty_completion');return{text,truncated:!!end.truncated,sources:end.sources,note:end.note}}
+ versions();if(!end)fail('upstream_error');if(!text.trim()&&!pic)fail('empty_completion');return{text:text.trim()||pic?.caption||'',image:pic,live:!!end.live,suggest:end.suggest,truncated:!!end.truncated,sources:end.sources,note:end.note}}
 sample.limits=async()=>({webSearch:(await info).web!==false,images:{maxCount:4}});
 
 const open=new Promise((ok,no)=>{const r=indexedDB.open('gazivo',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});open.catch(()=>{});
@@ -39,7 +39,7 @@ const all={sample,db,user,tts,downloads,dictation};window.claude={use:async n=>a
 
 // Sign in with Google: Google's script loads only after someone asks to sign in.
 {const $=i=>document.getElementById(i),J={method:'POST',headers:{'content-type':'application/json'}};let me={};
-let first=true;const load=async()=>{try{me=first?await info:await(await fetch('/api/me')).json();first=false;if(me.web===false)document.querySelector('[data-w=res]').hidden=true;$('gin').hidden=!me.google||me.signedIn;$('gout').hidden=!me.signedIn}catch{}};load();
+let first=true;const load=async()=>{try{me=first?await info:await(await fetch('/api/me')).json();first=false;if(me.research===false)document.querySelector('[data-w=res]').hidden=true;$('gin').hidden=!me.google||me.signedIn;$('gout').hidden=!me.signedIn}catch{}};load();
 const script=()=>window.google?.accounts?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.append(s)});
 const google_=async(box,err,done)=>{err.textContent='';try{await script();google.accounts.id.initialize({client_id:me.google,nonce:me.nonce,callback:async({credential})=>{const r=await fetch('/api/signin',{...J,body:JSON.stringify({credential})}).catch(()=>null);if(!r?.ok){err.textContent='Sign-in did not work. Please try again.';return}done();load();versions()}});box.replaceChildren();google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',width:280})}catch{err.textContent='Google sign-in could not be loaded. Check your connection or ad blocker.'}};
 $('gin').onclick=()=>{$('gd').showModal();google_($('gbtn'),$('gerr'),()=>$('gd').close())};
