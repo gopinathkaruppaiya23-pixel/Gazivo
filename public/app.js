@@ -103,7 +103,7 @@ let speaking=null;
 function answer(t,last){const d=el('div',null,'a'),b=el('div');d.innerHTML=eye();md(b,t.content);d.append(b);
  const s=(t.sources||[]).filter(x=>/^https?:\/\//.test(x.url));if(s.length){const q=el('div',null,'src');q.append(el('b','Sources'),...s.map(x=>link(x.url,x.title||x.url)));d.append(q)}
  if(t.note)d.append(el('p',t.note,'note'));
- const r=el('div',null,'act');r.append(btn('Copy',k=>clip(k,t.content)));
+ const r=el('div',null,'act');r.append(btn('Copy',k=>clip(k,t.content)));if(shareText(t.content))r.append(btn('Share',k=>{const text=shareText(t.content);if(navigator.share)navigator.share({text}).catch(()=>{});else clip(k,text)}));
  if(tts)r.append(btn('Listen',k=>{if(speaking===k){tts.stop();return}speaking=k;k.textContent='Stop';tts.speak(aloud(t.content)).catch(e=>{if(e?.code=='not_granted')$('tip').textContent='Reading aloud is turned off for this page.';else if(e?.code=='busy')$('tip').textContent='Stop the microphone first, then press Listen.'}).finally(()=>{k.textContent='Listen';if(speaking===k)speaking=null})}));
  if(last&&!busy)r.append(btn('Try again',()=>{if(busy)return;cur.turns.pop();ask()}));
  r.append(btn(t.fb=='good'?'Marked good':'Good',async k=>{t.fb='good';k.textContent='Marked good';store(cur);sendNote({at:Date.now(),good:true}).catch(()=>{})}),btn('Report',()=>feedback(t,d)));d.append(r);
@@ -189,6 +189,9 @@ $('tkeye').onclick=async()=>{if(!voice||busy)return;const v=voice;
 const hush=()=>{voice=null;after=null;try{if(hear)mic.stop();tts?.stop()}catch{}};$('tkx').onclick=()=>T.close();T.addEventListener('close',hush);
 
 // ---------- what's new ----------
+// Shared links open the website: it loads at once and wakes the app while people read
+const HOME='https://gopinathkaruppaiya23-pixel.github.io/Gazivo/';
+function shareText(c){const t=c.replace(/```[\s\S]*?(```|$)/g,'').replace(/\*\*|^#+ /gm,'').replace(/\n{3,}/g,'\n\n').trim();return t&&(t.length>700?t.slice(0,700).replace(/\s+\S*$/,'')+'…':t)+`\n\nI asked Gazivo, a free AI for any language: ${HOME}`}
 const NEWS={id:'2026-12-25-app',list:[['Get the app','Tap Get the app on the first screen. Gazivo gets its own icon and window on your phone or computer.'],['Room to chat','Many more messages a day for each person.'],['Sign in with Google','Optional. It gives you twice as many messages a day.'],['Chrome extension','Select text on any page and it opens straight in Gazivo.'],['Updates','You always get the newest version when you open Gazivo.']]};
 const mark=()=>{$('news').hidden=true;$('dot').hidden=true;try{localStorage.setItem('sg-news',NEWS.id)}catch{}};
 function news(){let seen=null,old=false;try{seen=localStorage.getItem('sg-news');old=!!localStorage.getItem('sg')}catch{return}if(seen===NEWS.id)return;if(!seen&&!old&&!chats.length){mark();return}$('news').hidden=$('dot').hidden=false}
@@ -196,7 +199,7 @@ $('nl').replaceChildren(...NEWS.list.flatMap(([a,b])=>[el('h3',a),el('p',b)]));
 const openNews=()=>{menu(false);$('nw').showModal();mark()};$('newsb').onclick=$('see').onclick=openNews;$('newsx').onclick=mark;$('nwx').onclick=()=>$('nw').close();
 
 // ---------- telling friends ----------
-{const L=location.origin,T=`Try Gazivo, an AI assistant that works in any language, including Tamil and Tanglish. Ask it one real question and tell me what you think:\n${L}`;$('wa').href='https://wa.me/?text='+encodeURIComponent(T);$('cl').onclick=e=>clip(e.currentTarget,L)}
+{const L=HOME,T=`Try Gazivo, an AI assistant that works in any language, including Tamil and Tanglish. Ask it one real question and tell me what you think:\n${L}`;$('wa').href='https://wa.me/?text='+encodeURIComponent(T);$('cl').onclick=e=>clip(e.currentTarget,L)}
 
 // ---------- the eye watches the pointer, or the text being typed ----------
 $('eye').innerHTML=eye(true);window.gazivoEye=()=>eye(true);for(const e of document.querySelectorAll('[data-eye]'))e.innerHTML=eye();

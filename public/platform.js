@@ -10,7 +10,9 @@ pick.onchange=()=>{tier=pick.value;try{localStorage.setItem('ver',tier)}catch{}}
 async function sample(messages,{kind,about,deep,voice,webSearch,images=[],signal,onText}){
  let text='',end=null;const fail=code=>{throw{code,...(text&&code!='refused'?{text}:{})}};
  let pics;try{pics=await Promise.all(images.map(shrink))}catch{fail('image_rejected')}
- try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},signal,body:JSON.stringify({agreed,messages,tier,kind,about,deep:!!deep,voice:!!voice,web:!!webSearch,images:pics})});
+ // the free server sleeps when nobody visits: say so instead of leaving people guessing
+ const tip=document.getElementById('tip'),was=tip.textContent,waking=setTimeout(()=>tip.textContent='Gazivo is waking up. The first answer can take up to a minute.',6000),awake=()=>{clearTimeout(waking);if(tip.textContent.startsWith('Gazivo is waking'))tip.textContent=was};
+ try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},signal,body:JSON.stringify({agreed,messages,tier,kind,about,deep:!!deep,voice:!!voice,web:!!webSearch,images:pics})}).finally(awake);
   if(!r.ok){versions();const e=await r.json().catch(()=>({}));fail(e.code||'upstream_error')}
   const rd=r.body.pipeThrough(new TextDecoderStream()).getReader();let buf='';
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=value;const parts=buf.split('\n\n');buf=parts.pop();for(const p of parts){if(!p.startsWith('data: '))continue;const m=JSON.parse(p.slice(6));if(m.reset!==undefined){text=m.reset;if(text)onText({text,delta:''})}else if(m.t){text+=m.t;onText({text,delta:m.t})}else if(m.code)fail(m.code);else if(m.done)end=m}}
