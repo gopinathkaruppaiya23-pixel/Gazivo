@@ -152,5 +152,6 @@ const server=http.createServer(async(req,res)=>{res.setHeader('x-content-type-op
   const f=FILES.get(p);if(!f)throw fail(404,'not_found');const data=await fs.promises.readFile(f);res.writeHead(200,{'content-type':TYPES[path.extname(f)]||'application/octet-stream','cache-control':p.endsWith('.png')?'public, max-age=86400':'no-cache','content-security-policy':p==='/preview.html'?PREVIEW:CSP});res.end(req.method==='HEAD'?undefined:data)}
  catch(e){if(!e.status)console.error(e);if(res.headersSent)return res.end();json(res,e.status||500,{code:e.code&&e.status?e.code:'upstream_error'})}});
 server.requestTimeout=60000;server.headersTimeout=15000;server.maxRequestsPerSocket=200;
-server.listen(num('PORT',3000),()=>{console.log(`Gazivo is running on port ${server.address().port} with ${OPEN.map(([,t])=>t.name).join(', ')}. Daily budget: $${BUDGET}.`);if(!env.CONTACT_EMAIL&&!CONTACT_URL)console.warn('Set CONTACT_EMAIL (or CONTACT_URL) and OWNER_NAME before you launch: the privacy page needs them.')});
+server.listen(num('PORT',3000),()=>{if(FREE)checkedFacts(); // read today's fact sheet before the first question
+ console.log(`Gazivo is running on port ${server.address().port} with ${OPEN.map(([,t])=>t.name).join(', ')}. Daily budget: $${BUDGET}.`);if(!env.CONTACT_EMAIL&&!CONTACT_URL)console.warn('Set CONTACT_EMAIL (or CONTACT_URL) and OWNER_NAME before you launch: the privacy page needs them.')});
 process.on('SIGTERM',()=>{saveUse();server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),8000).unref()});
