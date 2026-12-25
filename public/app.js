@@ -13,7 +13,7 @@ let eyes=0;const eye=lash=>{const id='lens'+eyes++;let l='';if(lash)for(let i=0;
 // ---------- the four kinds of chat ----------
 const MODE={
 any:{h:'What do you want to know?',al:'About you',ph:'Such as: I live in Chennai, I run 400 m, I like short answers',
- eg:['Explain something in simple words','Help me write a message','Plan my week','Make a birthday poster','Quiz me on world facts']},
+ eg:['Explain something in simple words','Help me write a message','Plan my week','Make a picture of a beach at sunset','Make a birthday poster','Quiz me on world facts']},
 job:{h:'What are you preparing for?',al:'About you',ph:'Such as: final year B.Com, want an accounts job, weak in spoken English',
  eg:['Practise a job interview with me','Improve my resume','Help me practise spoken English','Quiz me on a topic','Write a job application email']},
 work:{h:'What’s on your desk today?',al:'About your work',ph:'Such as: HR executive in an IT company, I use Excel, I write to managers often',
@@ -128,7 +128,7 @@ const full=t=>t.content+(t.photos?`\n[${t.photos} photo(s) were attached to this
 let after=null; // called once with the finished answer
 async function ask(spoken=false){const c=cur,R=c.mode=='res',W=web||(R&&canWeb),Z=deep||R,ctl=busy=new AbortController,q=c.turns.at(-1),im=q.files||[];$('go').textContent='Stop';draw();
  const box=el('div',null,'a think'),st=el('p','','note'),b=el('div'),t0=Date.now(),label=W&&!im.length?(R?'Researching':'Searching and thinking'):Z?'Thinking deeply':'Thinking',tick=()=>st.textContent=`${label}… ${Math.round((Date.now()-t0)/1000)} s`;tick();const clock=setInterval(tick,1000);box.innerHTML=eye();box.append(b,st);$('talk').append(box);$('log').scrollTop=1e9;
- let h=c.turns.map(t=>({role:t.role,content:t.live?'(A live Google Search answer was shown here.)':full(t)})).slice(-40),size=h.reduce((n,t)=>n+bytes(t.content),0);while(h.length>1&&size>200000)size-=bytes(h.shift().content);
+ let h=c.turns.map(t=>({role:t.role,content:t.live?'(A live Google Search answer was shown here.)':t.image?.prompt?`(You made this picture and showed it: ${t.image.prompt})`:full(t)})).slice(-40),size=h.reduce((n,t)=>n+bytes(t.content),0);while(h.length>1&&size>200000)size-=bytes(h.shift().content);
  const t={role:'assistant',content:''};
  try{if(!sample)throw{code:'none'};if(navigator.onLine===false)throw{code:'offline'};
   const r=await sample(h,{kind:c.mode,about:about[c.mode]||'',deep:Z,voice:spoken,signal:ctl.signal,...(im.length?{images:im}:W?{webSearch:true}:{}),onText:({text})=>{clearInterval(clock);st.textContent='';box.classList.remove('think');const s=$('log'),end=s.scrollHeight-s.scrollTop-s.clientHeight<90;md(b,cutNext(text,true).text,false);if(end)s.scrollTop=1e9}});
@@ -205,7 +205,7 @@ const hush=()=>{voice=null;after=null;try{if(hear)mic.stop();tts?.stop()}catch{}
 // Shared links open the website: it loads at once and wakes the app while people read
 const HOME='https://gopinathkaruppaiya23-pixel.github.io/Gazivo/';
 function shareText(c){const t=c.replace(/```[\s\S]*?(```|$)/g,'').replace(/\*\*|^#+ /gm,'').replace(/\n{3,}/g,'\n\n').trim();return t&&(t.length>700?t.slice(0,700).replace(/\s+\S*$/,'')+'…':t)+`\n\nI asked Gazivo, a free AI for any language: ${HOME}`}
-const NEWS={id:'2026-12-25-search',list:[['Live search','Ask about today: news, gold price, weather or scores. Gazivo searches Google and shows the links. Or press Search yourself.'],['Word, Excel and PowerPoint','Add them like a photo or PDF, then ask about them.'],['Save your way','Keep a chat as Word, PDF or text.'],['Checked facts','Leaders, winners and ministers are checked every day.'],['Better Tanglish','More like how we really talk.']]};
+const NEWS={id:'2026-12-25-pictures',list:[['Real pictures','Ask for any picture, such as a kolam or a beach at sunset. Then say what to change.'],['Live search','Ask about today: news, gold price, weather or scores. Gazivo searches Google and shows the links. Or press Search yourself.'],['Word, Excel and PowerPoint','Add them like a photo or PDF, then ask about them.'],['Save your way','Keep a chat as Word, PDF or text.'],['Checked facts','Leaders, winners and ministers are checked every day.'],['Better Tanglish','More like how we really talk.']]};
 const mark=()=>{$('news').hidden=true;$('dot').hidden=true;try{localStorage.setItem('sg-news',NEWS.id)}catch{}};
 function news(){let seen=null,old=false;try{seen=localStorage.getItem('sg-news');old=!!localStorage.getItem('sg')}catch{return}if(seen===NEWS.id)return;if(!seen&&!old&&!chats.length){mark();return}$('news').hidden=$('dot').hidden=false}
 $('nl').replaceChildren(...NEWS.list.flatMap(([a,b])=>[el('h3',a),el('p',b)]));
