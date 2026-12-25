@@ -1,5 +1,10 @@
 // Gives app.js what it needs when Gazivo runs on its own server: answers, storage on this device, voice and downloads.
 {
+// the look: midnight unless the person chose another one
+const LOOKS=[['','Midnight','#141b3c','#ffd21f'],['yellow','Sunny yellow','#ffd21f','#141414'],['kolam','Kolam','#f5c400','#141414'],['sky','Sky','#a9dcff','#10203a'],['mint','Mint','#a8e8c8','#0e2a20']],root_=document.documentElement;let look='';try{look=localStorage.getItem('gz-look')||''}catch{}
+const wear=v=>{look=LOOKS.some(x=>x[0]==v)?v:'';if(look)root_.dataset.look=look;else delete root_.dataset.look;document.querySelector('meta[name=theme-color]').content=LOOKS.find(x=>x[0]==look)[2];for(const b of document.querySelectorAll('#lk button'))b.setAttribute('aria-pressed',b.dataset.v==look)};
+document.getElementById('lk').append(...LOOKS.map(([v,name,bg,on])=>{const b=document.createElement('button');b.type='button';b.dataset.v=v;b.style.background=bg;b.style.color=on;b.append(document.createElement('i'),name);b.onclick=()=>{wear(v);try{localStorage.setItem('gz-look',v)}catch{}};return b}));wear(look);
+document.getElementById('lkb').onclick=()=>document.getElementById('ld').showModal();document.getElementById('ldx').onclick=()=>document.getElementById('ld').close();
 window.GAZIVO={err:{rate_limited:"You've used today's free answers for this version. Choose another version at the top, or come back after midnight UTC.",busy:'Gazivo is very busy right now. Try again in a minute.',agree:'Please finish the welcome step first. Reload the page to see it.',region:'Gazivo is not available in your country yet.',budget:"Gazivo has used today's free answers for everyone. Please come back tomorrow."}};
 const shrink=async f=>{const b=await createImageBitmap(f),k=Math.min(1,1568/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.86).split(',')[1]};
 // a small copy (510 points at most) for the photo editor, with the shape of the original
@@ -12,7 +17,7 @@ pick.onchange=()=>{tier=pick.value;try{localStorage.setItem('ver',tier)}catch{}}
 async function sample(messages,{kind,about,deep,voice,webSearch,images=[],lastImage,signal,onText}){
  let text='',end=null,pic=null;const fail=code=>{throw{code,...(text&&code!='refused'?{text}:{})}};
  let pics;try{pics=await Promise.all(images.map(shrink))}catch{fail('image_rejected')}
- let refs=[],size;if((await info).draw)try{const L=images.length?images.slice(0,2):lastImage?[new Blob([Uint8Array.from(atob(lastImage),c=>c.charCodeAt(0))])]:[],R=await Promise.all(L.map(small));refs=R.map(x=>x.data);size=R[0]?.size}catch{}
+ let refs=[],size;if((images.length||lastImage)&&(await info).draw)try{const L=images.length?images.slice(0,2):lastImage?[new Blob([Uint8Array.from(atob(lastImage),c=>c.charCodeAt(0))])]:[],R=await Promise.all(L.map(small));refs=R.map(x=>x.data);size=R[0]?.size}catch{}
  // the free server sleeps when nobody visits: say so instead of leaving people guessing
  const tip=document.getElementById('tip'),was=tip.textContent,waking=setTimeout(()=>tip.textContent='Gazivo is waking up. The first answer can take up to a minute.',6000),awake=()=>{clearTimeout(waking);if(tip.textContent.startsWith('Gazivo is waking'))tip.textContent=was};
  try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},signal,body:JSON.stringify({agreed,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,messages,tier,kind,about,deep:!!deep,voice:!!voice,web:!!webSearch,images:pics,...(refs.length?{refs,size}:{})})}).finally(awake);
