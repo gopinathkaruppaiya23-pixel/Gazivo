@@ -1,0 +1,36 @@
+# Every morning: read about 100 Wikipedia articles (5 requests) and save the facts Gazivo needs on the "facts" branch.
+name: Daily facts
+on:
+  schedule:
+    - cron: "17 0 * * *" # 5:47 am in India
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["facts/**", ".github/workflows/facts.yml"]
+permissions:
+  contents: write
+concurrency: facts
+jobs:
+  facts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read the articles
+        run: node facts/build.mjs /tmp/facts.json
+        env:
+          WIKI_UA: "GazivoFacts/1.0 (https://github.com/${{ github.repository }}; daily fact sheet)"
+      - name: Save them
+        run: |
+          cp /tmp/facts.json "$RUNNER_TEMP/facts.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan facts-new
+          git rm -rfq .
+          cp "$RUNNER_TEMP/facts.json" facts.json
+          git add facts.json
+          git commit -qm "Facts for $(date -u +%F)"
+          git push -f origin facts-new:facts
