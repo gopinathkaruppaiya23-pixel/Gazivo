@@ -1,0 +1,8 @@
+// Makes a demo link on this device. The details are kept inside the link, not on our server.
+const $=i=>document.getElementById(i);let L=[],now;
+function pick(){now=L.find(x=>x.id===$('kind').value);for(const k of['name','tagline','phone','area','hours','prices','notes'])$(k).value=k==='name'?'':now[k];$('name').placeholder=now.name;$('done').hidden=true}
+fetch('/api/business').then(r=>r.json()).then(x=>{L=x;for(const b of L){const o=document.createElement('option');o.value=b.id;o.textContent=b.type;$('kind').append(o)}$('kind').value='beauty';pick()}).catch(()=>{$('err').textContent='The page did not load fully. Please refresh it.'});$('kind').onchange=pick;
+$('f').onsubmit=async e=>{e.preventDefault();if(!now)return;$('err').textContent='';const biz={type:now.type,ask:now.ask},o={t:now.id};for(const k of FIELDS.slice(1)){biz[k]=$(k).value.trim();if(biz[k]!==now[k])o[k]=biz[k]}
+ try{const r=await fetch('/api/business',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({check:true,biz})});if(!r.ok)throw 0}catch{$('err').textContent='This could not be made. Check the name and the prices. Names of banks, payment apps and government offices are not allowed.';return}
+ const u=location.origin+'/for/demo#d='+await packBiz(o);$('link').textContent=u;$('open').href=u;$('done').hidden=false;$('done').scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').textContent);$('copy').textContent='Copied'}catch{getSelection().selectAllChildren($('link'));$('copy').textContent='Press and hold to copy'}setTimeout(()=>$('copy').textContent='Copy link',2500)};

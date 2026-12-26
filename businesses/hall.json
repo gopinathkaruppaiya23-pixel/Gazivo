@@ -1,0 +1,16 @@
+{
+ "type": "Wedding and party hall",
+ "name": "Sri Lakshmi Mahal",
+ "tagline": "Wedding and party hall in Chennai",
+ "area": "Tambaram, Chennai. Near the bus stand",
+ "hours": "Office open 9 am to 7 pm, every day",
+ "phone": "",
+ "prices": "Main hall, full day: ₹85,000\nMini hall, full day: ₹30,000\nMini hall, half day (6 hours): ₹18,000\nDecoration: from ₹25,000\nGenerator: ₹6,000 a day",
+ "notes": "Main hall seats 500, dining 200. Mini hall seats 120\n8 guest rooms, 4 with AC, included with the main hall\nParking for 40 cars\nYou may bring your own cook. The kitchen is included with the main hall\nAdvance to block the date: ₹20,000\nMusic must stop at 10 pm",
+ "ask": [
+  "Main hall rent evlo?",
+  "How many people can sit?",
+  "பார்க்கிங் வசதி இருக்கா?",
+  "Own cook allowed ah?"
+ ]
+}
