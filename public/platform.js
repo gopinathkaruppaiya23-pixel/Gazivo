@@ -36,6 +36,8 @@ const db={doc:p=>({get:async()=>snap(p.split('/').pop(),await tx('readonly',s=>s
  collection:c=>({get:async()=>{const range=IDBKeyRange.bound(c+'/',c+'/\uffff'),[k,v]=await Promise.all([tx('readonly',s=>s.getAllKeys(range)),tx('readonly',s=>s.getAll(range))]);return{docs:k.map((x,i)=>snap(x.split('/').pop(),v[i]))}}})};
 const user={id:async()=>'me'};
 navigator.storage?.persist?.().catch(()=>{});
+// the free server sleeps after 15 quiet minutes; while Gazivo is open on screen, keep it awake so the next answer starts at once
+setInterval(()=>{if(!document.hidden)fetch('/healthz').catch(()=>{})},540000);
 
 const lang=s=>/[\u0B80-\u0BFF]/.test(s)?'ta-IN':/[\u0900-\u097F]/.test(s)?'hi-IN':/[\u0C00-\u0C7F]/.test(s)?'te-IN':/[\u0D00-\u0D7F]/.test(s)?'ml-IN':/[\u0C80-\u0CFF]/.test(s)?'kn-IN':/[\u0600-\u06FF]/.test(s)?'ar':/[\u3040-\u30FF]/.test(s)?'ja-JP':/[\u4E00-\u9FFF]/.test(s)?'zh-CN':/[\uAC00-\uD7AF]/.test(s)?'ko-KR':/[\u0400-\u04FF]/.test(s)?'ru-RU':'';
 // Reading aloud: the best voice on the device for the language, or a voice from the server when the device has none
