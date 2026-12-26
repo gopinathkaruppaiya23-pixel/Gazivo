@@ -11,6 +11,24 @@
   "Bridal makeup evlo?",
   "Trial makeup irukka?",
   "ரிசப்ஷன் மேக்கப் விலை என்ன?",
-  "Do you come to the hall?"
+  "Photos kaatunga"
+ ],
+ "photos": [
+  {
+   "t": "Bridal jewellery",
+   "f": "beauty/jewellery.jpg"
+  },
+  {
+   "t": "Flowers and hair ornaments",
+   "f": "beauty/flowers.jpg"
+  },
+  {
+   "t": "Bridal saree",
+   "f": "beauty/saree.jpg"
+  },
+  {
+   "t": "Makeup kit",
+   "f": "beauty/kit.jpg"
+  }
  ]
 }

@@ -11,6 +11,20 @@
   "Wedding package evlo?",
   "Album extra ah?",
   "போட்டோ எப்போ கிடைக்கும்?",
-  "Do you travel outside Chennai?"
+  "Album photos kaatunga"
+ ],
+ "photos": [
+  {
+   "t": "Wedding album",
+   "f": "photo/album.jpg"
+  },
+  {
+   "t": "Wedding stage shoot",
+   "f": "photo/camera.jpg"
+  },
+  {
+   "t": "Baby shoot setup",
+   "f": "photo/baby.jpg"
+  }
  ]
 }

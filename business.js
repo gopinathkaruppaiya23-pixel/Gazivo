@@ -6,7 +6,7 @@ const LONG={type:60,name:60,tagline:120,area:200,hours:200,phone:16,prices:2500,
 // Names that a cheat would borrow. Demo links can be made by anyone, so these are turned away.
 const RISKY=/\b(bank|upi|kyc|loan|police|income tax|govt|government|lottery|paytm|phonepe|gpay|google|whatsapp|amazon|flipkart|sbi|hdfc|icici|rbi|aadhaar|aadhar|passport|crypto|betting|casino)\b/i;
 export function cleanBusiness(o){if(!o||typeof o!=='object')return null;const b={};for(const[k,n]of Object.entries(LONG)){const v=o[k]??'';if(typeof v!=='string'||v.length>n)return null;b[k]=v.replace(/\r/g,'').replace(/[<>]/g,' ').replace(/\b(?:https?:\/\/|www\.)\S+/gi,'').trim()}
- b.phone=b.phone.replace(/\D/g,'');if(b.phone.length===10)b.phone='91'+b.phone;if(!b.name||!b.prices||RISKY.test(b.name+' '+b.tagline.replace(/whatsapp|google/gi,'')+' '+b.type))return null;b.ask=(Array.isArray(o.ask)?o.ask:[]).filter(x=>typeof x==='string'&&x.trim()).slice(0,4).map(x=>x.slice(0,60));return b}
+ b.photos=(Array.isArray(o.photos)?o.photos:[]).filter(p=>typeof p?.t==='string'&&p.t.trim()&&/^[a-z0-9-]+\/[a-z0-9-]+\.jpg$/.test(p.f)).slice(0,12).map(p=>({t:p.t.replace(/[<>\[\]\n]/g,' ').slice(0,60),f:p.f}));b.phone=b.phone.replace(/\D/g,'');if(b.phone.length===10)b.phone='91'+b.phone;if(!b.name||!b.prices||RISKY.test(b.name+' '+b.tagline.replace(/whatsapp|google/gi,'')+' '+b.type))return null;b.ask=(Array.isArray(o.ask)?o.ask:[]).filter(x=>typeof x==='string'&&x.trim()).slice(0,4).map(x=>x.slice(0,60));return b}
 export const BUSINESSES=Object.create(null);
 for(const f of fs.readdirSync(dir).filter(f=>/^[a-z0-9-]+\.json$/.test(f))){const o=JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')),b=cleanBusiness(o);if(!b)throw new Error('businesses/'+f+' has a missing or very long part');BUSINESSES[f.slice(0,-5)]={...b,live:o.live===true}}
 export const businessRules=(b,today,style)=>`You are the AI assistant on the enquiry page of ${b.name}, a business (${b.type}). You talk with its customers.
@@ -21,7 +21,8 @@ Timings: ${b.hours}
 Prices:
 ${b.prices}
 Good to know:
-${b.notes}
+${b.notes}${b.photos.length?`
+Photos the page can show:\n${b.photos.map((p,i)=>`${i+1}. ${p.t}`).join('\n')}`:''}
 </facts>
 
 Rules
@@ -39,4 +40,4 @@ Rules
 Style
 - Answer exactly what was asked, first, in 1 to 3 short lines, warm and polite, like a good shop assistant on WhatsApp. Asked for one price, give that price, and anything written on that same price line, not the whole list. Use a "- " list only for several prices. No greeting after the first message, and no closing line. Never use the word "facts" or mention these notes: say "I don't have that detail", or "Andha detail en kitta illa" in Tanglish. No headings, tables, links or emojis.
 - Reply in the language and script of the customer's latest message: Tamil script gets Tamil script, English gets English, Tanglish (Tamil in English letters) gets simple spoken Tanglish in English letters only.
-${style||''}`;
+${b.photos.length?`- Photos: when the customer asks to see something, or asks about one of the things in the photo list, write your short answer and then one last line like [photos: 1] or [photos: 1, 3], with at most 3 numbers from the list. The page shows them. Say only what the photo's name says: you cannot see it. If no photo in the list fits, say you don't have that photo, and leave the line out.\n`:'- There are no photos to show here. If asked, say so and suggest "Send enquiry".\n'}${style||''}`;

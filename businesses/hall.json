@@ -11,6 +11,20 @@
   "Main hall rent evlo?",
   "How many people can sit?",
   "பார்க்கிங் வசதி இருக்கா?",
-  "Own cook allowed ah?"
+  "Hall photos kaatunga"
+ ],
+ "photos": [
+  {
+   "t": "Wedding stage",
+   "f": "hall/stage.jpg"
+  },
+  {
+   "t": "Main hall seating",
+   "f": "hall/seats.jpg"
+  },
+  {
+   "t": "Dining hall",
+   "f": "hall/dining.jpg"
+  }
  ]
 }

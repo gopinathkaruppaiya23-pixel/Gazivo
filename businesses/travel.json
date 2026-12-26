@@ -11,6 +11,20 @@
   "Chennai to Madurai cab evlo?",
   "7 seater irukka?",
   "டோல் கட்டணம் சேர்த்தா?",
-  "How do I cancel?"
+  "Vandi photos kaatunga"
+ ],
+ "photos": [
+  {
+   "t": "Sedan",
+   "f": "travel/sedan.jpg"
+  },
+  {
+   "t": "7 seat SUV",
+   "f": "travel/suv.jpg"
+  },
+  {
+   "t": "Tempo traveller",
+   "f": "travel/tempo.jpg"
+  }
  ]
 }
